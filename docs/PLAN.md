@@ -1148,6 +1148,7 @@ aunque casi todo esté en "Próximamente", porque la autoevaluación ya funciona
 
 | Fecha | Qué se hizo |
 |---|---|
+| 2026-11-30 | **Deep Learning con resumen en audio** (petición del usuario): recurso de Kopi `4871666d-…` (comprobado: `AUDIO`, «Deep Learning»), `"audio": true` en `nodos.json`, bloque antes de «Qué es» y `audio-kopi.js` en `temas/deep-learning.html`. |
 | 2026-11-30 | Pie del resumen en audio (petición del usuario): queda solo «(conversación generada con NotebookLM)» en las cuatro fichas con audio. |
 | 2026-11-30 | **Imagen de sesgo y varianza en la ficha de ML** (petición del usuario): `assets/imagenes/machine-learning-sesgo-varianza.webp` (generada con IA, 1200×800; sustituida el mismo día por una versión corregida) al final de la sección «Sesgo y varianza» de `temas/machine-learning.html`, y nota de imágenes generadas con IA tras «Fuentes». |
 | 2026-11-27 | **Diez fichas para el día a día de backend con IA** (petición del usuario): nodo nuevo `quarkus` y fichas publicadas de `quarkus`, `langchain4j`, `structured-outputs`, `tool-calling`, `evals`, `rate-limits-retries-fallbacks`, `wiremock`, `kubernetes`, `kafka` y `git`, con 8 preguntas cada una (ver 4.2.1). Siglas CDI, PR, IP, GPG y SSH en el glosario. URL de fuentes y preguntas comprobadas (una corregida: el capítulo de rebase de Pro Git). `versionar.py` y validador en verde; sin probar en navegador. |
