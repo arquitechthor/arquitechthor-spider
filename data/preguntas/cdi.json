@@ -1,0 +1,192 @@
+[
+  {
+    "id": "cdi-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué es CDI?",
+    "opciones": [
+      "El contenedor de inyección de dependencias propio de Spring Framework 7.",
+      "El estándar de Jakarta EE para gestionar beans e inyectar dependencias.",
+      "Una herramienta de Maven que descarga las dependencias de un proyecto.",
+      "El formato del fichero que describe las clases de una aplicación Java."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "CDI (Jakarta Contexts and Dependency Injection) es una especificación de Jakarta EE que define cómo un contenedor crea beans, gestiona su ámbito y les inyecta dependencias. Spring tiene su propio contenedor, que no es CDI; Maven y los ficheros de clases no tienen que ver.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/"
+    ]
+  },
+  {
+    "id": "cdi-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "En CDI, ¿qué ámbito tiene un bean si no se indica ninguno?",
+    "opciones": [
+      "@ApplicationScoped",
+      "@RequestScoped",
+      "@jakarta.inject.Singleton",
+      "@Dependent"
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "El ámbito por defecto es el pseudoámbito @Dependent: una instancia nueva por cada punto de inyección, que vive con el bean que la recibe. @Singleton es otro pseudoámbito, de instancia única, que hay que indicar. En Spring, en cambio, el ámbito por defecto es singleton.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/jakarta-cdi-spec-4.1"
+    ]
+  },
+  {
+    "id": "cdi-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Una clase sin ninguna anotación de ámbito está en un proyecto CDI con el modo de descubrimiento predeterminado (annotated). Se intenta inyectar y falla. ¿Por qué?",
+    "opciones": [
+      "Porque en ese modo solo son beans las clases con una anotación que las defina como tales.",
+      "Porque CDI solo inyecta clases que implementan la interfaz Serializable de Java.",
+      "Porque el modo annotated exige declarar cada clase en el fichero beans.xml a mano.",
+      "Porque la clase debe tener todos sus campos públicos para que CDI pueda escribir en ellos."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Desde CDI 4.0 el modo predeterminado es annotated: solo se descubren como beans las clases con una bean defining annotation, como un ámbito (@ApplicationScoped, @Dependent…). No hace falta Serializable, ni listarlas en beans.xml, ni campos públicos.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/jakarta-cdi-spec-4.1"
+    ]
+  },
+  {
+    "id": "cdi-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué equivale en CDI al método @Bean de una clase @Configuration de Spring?",
+    "opciones": [
+      "Un método anotado con @Inject",
+      "Un método anotado con @Produces",
+      "Un método anotado con @Observes",
+      "Un método anotado con @AroundInvoke"
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Un método productor (@Produces) devuelve un objeto que el contenedor trata como bean, igual que @Bean en Spring. @Inject marca un punto de inyección, @Observes recibe eventos y @AroundInvoke es el método de un interceptor.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/jakarta-cdi-spec-4.1"
+    ]
+  },
+  {
+    "id": "cdi-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Un bean @ApplicationScoped recibe por inyección un bean @RequestScoped. ¿Cómo consigue usar en cada petición la instancia correcta?",
+    "opciones": [
+      "El contenedor vuelve a crear el bean de aplicación entero al empezar cada petición.",
+      "El bean de aplicación guarda una lista con una instancia por cada petición.",
+      "Recibe un proxy que en cada llamada busca la instancia de la petición actual.",
+      "No lo consigue: CDI prohíbe inyectar ámbitos cortos en otros más largos."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Los ámbitos normales se inyectan a través de un proxy cliente, que en cada llamada delega en la instancia activa del contexto (la de la petición en curso). Por eso un bean de aplicación puede usar sin riesgo uno de petición.",
+    "fuentes": [
+      "https://quarkus.io/guides/cdi-reference"
+    ]
+  },
+  {
+    "id": "cdi-006",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Dos beans implementan la interfaz Notificador y un punto de inyección pide un Notificador. Con CDI, ¿qué ocurre?",
+    "opciones": [
+      "La aplicación no despliega por ambigüedad, salvo que se use un cualificador o una alternativa.",
+      "CDI inyecta el primero que encuentra en el classpath y descarta el otro sin avisar.",
+      "CDI inyecta los dos en una lista, aunque el punto de inyección pida un solo objeto.",
+      "CDI crea un tercer bean que combina a los dos y lo inyecta en su lugar."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "CDI resuelve por tipo y cualificadores y comprueba al desplegar: una dependencia ambigua impide arrancar. Se resuelve con un cualificador (@Named o propio) o seleccionando una @Alternative con @Priority. Para recibir todos, se inyecta Instance<Notificador>.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/jakarta-cdi-spec-4.1"
+    ]
+  },
+  {
+    "id": "cdi-007",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué diferencia a CDI Lite de CDI Full?",
+    "opciones": [
+      "Lite es la versión gratuita y Full la de pago de la misma especificación.",
+      "Lite solo admite inyección por campo; Full admite también la inyección por constructor.",
+      "Lite funciona sin Java y Full necesita una JVM para poder ejecutarse.",
+      "Lite es el subconjunto que se puede resolver al compilar; Full lo añade todo."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "Desde CDI 4.0, Lite es el subconjunto pensado para resolverse en tiempo de construcción (lo que usa Quarkus); Full incluye todo Lite más decoradores, extensiones portables, sesión y conversación, entre otras cosas. Ambos son abiertos y admiten inyección por constructor.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/"
+    ]
+  },
+  {
+    "id": "cdi-008",
+    "tipo": "unica",
+    "nivel": 3,
+    "enunciado": "¿Qué hace Quarkus (ArC) con los beans durante la compilación?",
+    "opciones": [
+      "Los resuelve, genera el código que los crea y quita los que no se usan.",
+      "Los convierte en EJB para que puedan desplegarse en un servidor.",
+      "Solo comprueba la sintaxis de las anotaciones; los busca por reflexión al arrancar.",
+      "Los copia a un fichero XML que el servidor lee en cada arranque."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "ArC indexa las clases (con Jandex), resuelve los beans e inyecciones, genera el código que los crea y elimina por defecto los beans sin usar. Al arrancar no escanea ni usa reflexión para eso. No admite EJB ni usa XML.",
+    "fuentes": [
+      "https://quarkus.io/guides/cdi-reference"
+    ]
+  },
+  {
+    "id": "cdi-009",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Por qué Quarkus recomienda no inyectar en campos private?",
+    "opciones": [
+      "Porque los campos privados no se pueden marcar con la anotación @Inject.",
+      "Porque necesitaría reflexión para escribirlos, y quiere evitarla.",
+      "Porque CDI prohíbe que un bean tenga campos privados de ningún tipo.",
+      "Porque los campos privados hacen que el bean ya no se pueda serializar a disco."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "ArC genera código normal para inyectar; ese código no puede escribir un campo privado de otra clase, así que tendría que usar reflexión. Recomienda campos de visibilidad de paquete o el constructor. @Inject sí se puede poner en un campo privado y CDI no lo prohíbe.",
+    "fuentes": [
+      "https://quarkus.io/guides/cdi-reference"
+    ]
+  },
+  {
+    "id": "cdi-010",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Un equipo de Spring quiere usar @Inject en lugar de @Autowired. ¿Es posible?",
+    "opciones": [
+      "No: @Inject solo lo entiende un contenedor que implemente CDI.",
+      "Solo si se sustituye el contenedor de Spring por Weld o por ArC.",
+      "Sí: Spring acepta las anotaciones de jakarta.inject con su dependencia.",
+      "Sí, pero solo en los campos, nunca en los constructores de la clase."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "@Inject pertenece a Jakarta Dependency Injection (antes JSR 330), una especificación más pequeña que CDI. Spring la admite si jakarta.inject-api está en el classpath, también en constructores, sin cambiar de contenedor.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/standard-annotations.html"
+    ]
+  }
+]

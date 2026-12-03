@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JavaBeans — Tech Spider</title>
+<meta name="description" content="Qué es la convención JavaBeans de Java (constructor vacío, getters y setters), dónde se sigue usando, en qué se diferencia de un record y de los otros significados de «bean».">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/javabeans.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="javabeans">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p><strong>JavaBeans</strong> es una <strong>convención de Java</strong> para escribir clases con una forma fija:
+        un constructor público sin parámetros, sus datos en campos privados y un par de métodos <code>getX()</code> /
+        <code>setX()</code> por cada dato. Una clase que la cumple se llama <em>JavaBean</em> (o simplemente
+        <em>bean</em>). La definió Sun en 1997, con su especificación JavaBeans y el paquete <code>java.beans</code> de
+        Java 1.1.</p>
+      <p>Aquí nadie gestiona el objeto: lo creas tú con <code>new</code>. La convención existe para que <strong>las
+        herramientas puedan descubrir sus datos sin conocer la clase</strong>: ver que hay un <code>getNombre()</code> y un
+        <code>setNombre(String)</code> basta para saber que hay una propiedad <code>nombre</code> que se puede leer y
+        cambiar.</p>
+      <p>Es el <strong>significado original de «bean» en Java</strong>. Spring, CDI y EJB usan la misma palabra para otra
+        cosa: un objeto que crea y gestiona un contenedor (ver <a href="#otros-significados">más abajo</a>).</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>Propiedad:</strong> un dato de un objeto que se lee con un <em>getter</em> y se cambia con un
+          <em>setter</em>. Lo que define la propiedad son esos métodos, no el campo privado (que puede no existir).</li>
+        <li><strong><em>Getter</em> y <em>setter</em>:</strong> métodos de acceso: <code>getPrecio()</code> devuelve el
+          precio; <code>setPrecio(BigDecimal)</code> lo cambia.</li>
+        <li><strong>Introspección:</strong> descubrir las propiedades, eventos y métodos de una clase a partir de esos
+          nombres. Se hace con <a href="reflection.html">reflexión</a>.</li>
+        <li><strong>Serializable:</strong> que el objeto se puede convertir en bytes para guardarlo o enviarlo
+          (<code>java.io.Serializable</code>).</li>
+        <li><strong>POJO</strong> (<em>Plain Old Java Object</em>): un objeto Java «normal», que no hereda de clases de
+          ningún <em>framework</em>. Un JavaBean es un POJO con unas reglas de nombres; no todo POJO es un JavaBean.</li>
+      </ul>
+
+      <h2 id="reglas">Las reglas</h2>
+      <ol>
+        <li><strong>Constructor público sin parámetros</strong>, para que una herramienta pueda crear el objeto sin saber
+          nada de él.</li>
+        <li><strong>Propiedades con métodos de acceso:</strong> <code>getX()</code> para leer y <code>setX(valor)</code> para
+          escribir. Para un <code>boolean</code> se admite <code>isX()</code> en vez de <code>getX()</code>. Solo
+          <em>getter</em>: propiedad de solo lectura.</li>
+        <li><strong>Serializable</strong>, para poder guardar su estado.</li>
+        <li><strong>Eventos</strong> (opcional, pensado para interfaces gráficas): métodos
+          <code>addXListener</code>/<code>removeXListener</code>. Una propiedad <em>vinculada</em> avisa a quien escucha
+          cuando cambia (<code>PropertyChangeListener</code>); una <em>restringida</em> deja que alguien vete el cambio
+          (<code>VetoableChangeListener</code>).</li>
+      </ol>
+      <pre><code>public class Cliente implements Serializable {
+    private String nombre;
+    private boolean activo;
+
+    public Cliente() { }                                  // 1. constructor sin parámetros
+
+    public String getNombre() { return nombre; }          // 2. propiedad "nombre"
+    public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public boolean isActivo() { return activo; }          //    propiedad booleana "activo"
+    public void setActivo(boolean activo) { this.activo = activo; }
+}</code></pre>
+      <p>El JDK trae la herramienta que aplica estas reglas: <code>java.beans.Introspector</code> mira la clase por
+        reflexión y devuelve sus propiedades (<code>PropertyDescriptor</code>), salvo que la clase traiga su propia
+        descripción en una clase <code>BeanInfo</code>. Un detalle que delata su origen: <code>java.beans</code> vive en el
+        módulo <code>java.desktop</code>, el de las interfaces gráficas, porque la idea inicial eran componentes visuales
+        que se arrastraban en un editor.</p>
+
+      <h2 id="hoy">Dónde se sigue usando</h2>
+      <p>Las interfaces gráficas de arrastrar y soltar pasaron, pero la convención de nombres se quedó en todas partes:</p>
+      <ul>
+        <li><strong>Expresiones de plantillas:</strong> en Jakarta Faces o JSP, <code>#{cliente.nombre}</code> llama a
+          <code>getNombre()</code>.</li>
+        <li><strong>Conversión a JSON:</strong> Jackson descubre por defecto las propiedades de una clase por sus
+          <em>getters</em> y <em>setters</em>.</li>
+        <li><strong>Spring:</strong> el enlace de datos de formularios y la configuración con
+          <code>@ConfigurationProperties</code> pueden rellenar un objeto con su constructor vacío y sus
+          <em>setters</em> (o, como alternativa, por constructor).</li>
+        <li><strong>Persistencia:</strong> <a href="../tema.html?id=jpa">JPA</a> exige que una entidad tenga un constructor
+          sin parámetros (puede ser <code>protected</code>), herencia directa de esta convención.</li>
+        <li><strong>Librerías que copian datos</strong> entre objetos (MapStruct, Apache Commons BeanUtils) y Lombok, cuya
+          anotación <code>@Data</code> genera los <em>getters</em> y <em>setters</em>.</li>
+      </ul>
+
+      <h2 id="records">JavaBeans frente a <code>record</code></h2>
+      <p>Un <a href="modern-java.html"><code>record</code></a> (Java 16) <strong>no es un JavaBean</strong>: no tiene
+        constructor vacío ni <em>setters</em> (es inmutable), y sus métodos de lectura se llaman como el componente
+        (<code>nombre()</code>), sin el prefijo <code>get</code>. Las librerías modernas (Jackson, Spring) entienden
+        también los records, por constructor. Las críticas habituales a los JavaBeans explican el cambio: el objeto
+        existe a medias entre el <code>new</code> y el último <em>setter</em>, cualquiera puede cambiarlo, y los
+        <em>getters</em> y <em>setters</em> sin lógica suelen esconder que la clase no protege ninguna regla.</p>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> evita los
+        JavaBeans: casi todos sus datos son <code>record</code> inmutables.</p>
+      <ul>
+        <li><strong>Configuración por constructor:</strong> <code>StockfishProperties</code> es un <code>record</code> con
+          <code>@ConfigurationProperties("kopi.stockfish")</code>. Spring Boot no puede usar <em>setters</em> (no hay), así
+          que llama a su constructor con los valores de <code>application.yml</code>. La versión JavaBean sería una clase
+          con constructor vacío y un <em>setter</em> por propiedad, modificable por cualquiera después de arrancar.</li>
+        <li><strong>API en records:</strong> las peticiones y respuestas JSON de la API REST (<code>ApiModel</code>) son
+          records, que Jackson lee y escribe sin <em>getters</em> ni <em>setters</em>.</li>
+        <li><strong>Sin entidades JPA:</strong> el proyecto escribe su SQL a mano (ADR-003), así que tampoco necesita
+          clases con constructor vacío para la base de datos.</li>
+      </ul>
+
+      <h2 id="otros-significados">Otros significados de «bean»</h2>
+      <p>«Bean» tiene varios significados en Java, y este es solo el primero. Spring beans, CDI beans, EJB, MBeans de JMX
+        y los antiguos <em>managed beans</em>: la tabla completa está en la ficha de
+        <a href="spring-core.html#bean-desambiguacion">Spring Core</a> y en el
+        <a href="../glosario.html#bean">glosario</a>.</p>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Creer que «bean» siempre significa JavaBean:</strong> un Spring bean puede ser un record sin un solo
+          <em>setter</em>.</li>
+        <li><strong>Nombres que rompen la convención</strong> (<code>getnombre()</code>, <code>getActivo()</code> para un
+          <code>Boolean</code> envoltorio que unas herramientas aceptan y otras no): la propiedad no se descubre o sale con
+          otro nombre en el JSON.</li>
+        <li><strong>Generar <em>getters</em> y <em>setters</em> para todo por costumbre:</strong> deja el objeto abierto a
+          cambios desde cualquier parte. Si es un dato inmutable, usa un <code>record</code>.</li>
+        <li><strong>Lógica pesada dentro de un <em>getter</em>:</strong> las herramientas lo llaman cuando quieren (al
+          serializar, al depurar); que lea solo un dato.</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="javabeans"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/beans/package-summary.html" target="_blank" rel="noopener">Package java.beans</a> (API de Java 25, módulo <code>java.desktop</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/beans/Introspector.html" target="_blank" rel="noopener">Introspector</a> (API de Java 25: cómo se descubren las propiedades, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/javase/tutorial/javabeans/" target="_blank" rel="noopener">Trail: JavaBeans</a> (The Java Tutorials, Oracle, consultada el 03/12/2026).</li>
+        <li><a href="https://www.oracle.com/java/technologies/javase/javabeans-spec.html" target="_blank" rel="noopener">JavaBeans Spec</a> (Oracle, especificación 1.01, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/features/external-config.html" target="_blank" rel="noopener">Externalized Configuration</a> (Spring Boot: enlace por <em>setters</em> o por constructor en <code>@ConfigurationProperties</code>, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>

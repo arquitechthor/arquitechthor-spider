@@ -169,5 +169,43 @@
     "fuentes": [
       "https://docs.spring.io/spring-boot/reference/using/spring-beans-and-dependency-injection.html"
     ]
+  },
+  {
+    "id": "spring-core-010",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "Alguien dice «bean» hablando de una aplicación Spring Boot. ¿A qué se refiere?",
+    "opciones": [
+      "A una clase con constructor vacío y get/set, aunque nadie la gestione.",
+      "A un componente desplegado en un servidor de aplicaciones de Jakarta EE.",
+      "A un objeto que el contenedor de Spring crea, conecta y destruye.",
+      "A un objeto que se vigila desde JConsole con atributos y operaciones."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "En Spring, un bean es cualquier objeto gestionado por el contenedor IoC, cumpla o no la convención JavaBeans (puede ser un record). Las otras opciones son los otros significados de «bean»: JavaBean, EJB y MBean de JMX.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html"
+    ]
+  },
+  {
+    "id": "spring-core-011",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué tienen en común un Spring bean y un bean de CDI, y en qué se diferencian?",
+    "opciones": [
+      "Los dos los gestiona un contenedor; uno es de Spring y el otro de un estándar de Jakarta EE.",
+      "Los dos son JavaBeans; el de Spring es serializable y el de CDI no lo es nunca.",
+      "Los dos son EJB; el de Spring es sin estado y el de CDI conserva estado por cliente.",
+      "Los dos se administran por JMX; el de Spring por HTTP y el de CDI por RMI."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Ambos son objetos cuyo ciclo de vida controla un contenedor de inyección de dependencias. El de Spring lo gestiona el contenedor propio de Spring; el de CDI, una implementación del estándar CDI de Jakarta EE (Weld, ArC…). No tienen que ser JavaBeans, ni son EJB, ni dependen de JMX.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/cdi/4.1/"
+    ]
   }
 ]

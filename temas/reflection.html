@@ -99,6 +99,10 @@ public @interface Componente {
           …)</code> llama a un método; <code>campo.set(objeto, valor)</code> cambia un campo. Para tocar algo privado
           antes hay que llamar a <code>setAccessible(true)</code>.</li>
       </ul>
+      <p>El propio JDK trae un ejemplo clásico de uso: <code>java.beans.Introspector</code> mira una clase por reflexión y
+        deduce sus propiedades a partir de los nombres <code>getX</code>, <code>setX</code> e <code>isX</code>, siguiendo
+        la convención <a href="javabeans.html">JavaBeans</a>. Muchas librerías (Jackson, las plantillas web, la
+        configuración de Spring) hacen algo parecido.</p>
       <p>Con eso se puede escribir un contenedor de juguete: recibe unas clases, se queda con las anotadas con
         <code>@Componente</code> y las crea con su constructor, sin un solo <code>new</code> escrito a mano para cada
         una:</p>

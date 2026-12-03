@@ -1,0 +1,116 @@
+[
+  {
+    "id": "jmx-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Para qué sirve JMX?",
+    "opciones": [
+      "Para vigilar y administrar una aplicación Java mientras se ejecuta.",
+      "Para compilar clases Java dentro de un servidor de aplicaciones.",
+      "Para inyectar dependencias en los beans de una aplicación web.",
+      "Para convertir objetos Java a JSON y enviarlos por la red."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "JMX (Java Management Extensions) permite leer atributos (memoria, hilos…), cambiar ajustes e invocar operaciones de una JVM en marcha mediante MBeans. No compila, no inyecta dependencias y no serializa a JSON.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/jmx/introduction-jmx-technology.html"
+    ]
+  },
+  {
+    "id": "jmx-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué expone un MBean?",
+    "opciones": [
+      "Un constructor vacío y propiedades get/set para un editor visual.",
+      "Atributos y operaciones que se manejan desde fuera de la aplicación.",
+      "Métodos de negocio con transacciones del servidor de aplicaciones.",
+      "Un único método que se ejecuta cuando llega un mensaje a una cola."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Un MBean (managed bean) expone atributos que se leen o cambian, operaciones que se invocan y, opcionalmente, notificaciones, accesibles con herramientas como JConsole. Las otras opciones describen un JavaBean, un EJB de sesión y un EJB dirigido por mensajes.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/jmx/introduction-jmx-technology.html"
+    ]
+  },
+  {
+    "id": "jmx-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Por qué se recomienda escribir MXBeans en lugar de MBeans estándar?",
+    "opciones": [
+      "Porque solo usan tipos básicos, y cualquier consola los muestra sin tus clases.",
+      "Porque se ejecutan en un hilo aparte y no frenan nunca a la aplicación.",
+      "Porque no necesitan registrarse: la JVM los descubre sola al arrancar.",
+      "Porque admiten cualquier clase propia como tipo de sus atributos."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Un MXBean convierte sus tipos a un conjunto de «tipos abiertos» predefinidos, así que una consola remota los entiende sin tener tus clases en su classpath. Un MBean estándar con tipos propios no se puede mostrar. Los MXBean también hay que registrarlos.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/javax/management/MXBean.html"
+    ]
+  },
+  {
+    "id": "jmx-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿De dónde sacan normalmente las librerías de métricas los datos de memoria y recolección de basura de la JVM?",
+    "opciones": [
+      "De los ficheros de registro que escribe la JVM al disco.",
+      "De los MXBeans de la plataforma, vía ManagementFactory.",
+      "Del sistema operativo, leyendo la memoria del proceso.",
+      "De una base de datos que la JVM actualiza cada segundo."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "La JVM describe su estado con MXBeans de plataforma (MemoryMXBean, GarbageCollectorMXBean, ThreadMXBean…), accesibles con ManagementFactory. Librerías como Micrometer los leen para publicar métricas como jvm_memory_used_bytes.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ManagementFactory.html"
+    ]
+  },
+  {
+    "id": "jmx-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Se conecta JConsole a una aplicación Spring Boot recién creada y no aparecen sus beans ni sus endpoints de Actuator. ¿Por qué?",
+    "opciones": [
+      "Porque JConsole solo puede conectarse a aplicaciones de Jakarta EE.",
+      "Porque Spring Boot publica sus MBeans únicamente por HTTP, nunca por JMX.",
+      "Porque Spring Boot trae JMX desactivado por defecto (spring.jmx.enabled).",
+      "Porque hay que convertir cada bean en EJB antes de verlo en una consola."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "En Spring Boot, JMX está desactivado por defecto; con spring.jmx.enabled=true expone su MBeanServer, los beans anotados con @ManagedResource y los endpoints de Actuator. JConsole sirve para cualquier JVM y no hace falta EJB.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/reference/actuator/jmx.html"
+    ]
+  },
+  {
+    "id": "jmx-006",
+    "tipo": "unica",
+    "nivel": 3,
+    "enunciado": "¿Cuál es el principal riesgo de abrir el puerto JMX remoto de una JVM sin autenticación?",
+    "opciones": [
+      "Que la aplicación arranque más despacio por cada conexión abierta.",
+      "Que la consola muestre datos con unos segundos de retraso.",
+      "Que el recolector de basura se desactive mientras dure la conexión.",
+      "Que cualquiera con acceso invoque operaciones dentro de la JVM."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "Las operaciones de los MBeans se ejecutan dentro del proceso: quien llegue a un JMX remoto abierto puede cambiar ajustes, invocar operaciones y, en la práctica, ejecutar código. Debe protegerse con autenticación y TLS, o no exponerse fuera de una red privada.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/jmx/introduction-jmx-technology.html"
+    ]
+  }
+]

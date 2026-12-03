@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JMX (Java Management Extensions) — Tech Spider</title>
+<meta name="description" content="Qué es JMX y qué son los MBeans y MXBeans: vigilar y administrar una JVM en marcha, los MXBeans de la plataforma y su uso en Spring Boot.">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/jmx.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="jmx">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p><strong>JMX</strong> es la parte de Java para <strong>vigilar y administrar una aplicación mientras está en
+        marcha</strong>: ver cuánta memoria usa, cuántos hilos tiene, cuántas veces ha pasado el recolector de basura, o
+        cambiar un ajuste y lanzar una operación (vaciar una caché, subir el nivel de los registros) sin reiniciarla. Viene
+        con el JDK desde Java 5, en el módulo <code>java.management</code>.</p>
+      <p>Cada cosa que se puede vigilar o administrar es un <strong>MBean</strong> (<em>managed bean</em>, «bean
+        gestionado»): un objeto que expone <strong>atributos</strong> (valores que se leen o cambian) y
+        <strong>operaciones</strong> (métodos que se pueden invocar desde fuera). Es otro significado más de «bean» en
+        Java, sin relación con los <a href="javabeans.html">JavaBeans</a>, los beans de
+        <a href="spring-core.html">Spring</a> o los de <a href="cdi.html">CDI</a>, salvo el nombre.</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>MBean:</strong> objeto registrado para ser administrado, con atributos, operaciones y, si quiere,
+          notificaciones (avisos que envía cuando pasa algo).</li>
+        <li><strong>Servidor de MBeans</strong> (<code>MBeanServer</code>): el registro donde viven los MBeans de una JVM.
+          Cada uno tiene un nombre con forma <code>dominio:clave=valor</code>, por ejemplo
+          <code>java.lang:type=Memory</code>.</li>
+        <li><strong>Conector:</strong> la forma de llegar a ese registro desde fuera del proceso (de serie, por RMI, el
+          sistema de llamadas remotas de Java).</li>
+        <li><strong>Consola de administración:</strong> un programa que se conecta y enseña los MBeans: JConsole (viene con
+          el JDK), VisualVM o Java Mission Control.</li>
+      </ul>
+
+      <h2 id="tipos">Tipos de MBean</h2>
+      <ul>
+        <li><strong>Estándar:</strong> una interfaz que se llama como la clase más <code>MBean</code>
+          (<code>Cache</code> implementa <code>CacheMBean</code>); sus <em>getters</em> y <em>setters</em> son los
+          atributos y el resto de métodos, las operaciones. Aquí sí se aplica la convención JavaBeans.</li>
+        <li><strong>MXBean:</strong> igual, pero con la interfaz terminada en <code>MXBean</code> (o anotada con
+          <code>@MXBean</code>). Solo usa tipos básicos («tipos abiertos»), así que cualquier consola los entiende sin
+          tener tus clases. Es el tipo recomendado.</li>
+        <li><strong>Dinámico y de modelo:</strong> describen sus atributos y operaciones en tiempo de ejecución, para
+          casos en que no se conocen al compilar. Los usan sobre todo los <em>frameworks</em>.</li>
+      </ul>
+      <pre><code>public interface ContadorMXBean {
+    long getPeticiones();      // atributo de solo lectura
+    void reiniciar();          // operación
+}
+
+public class Contador implements ContadorMXBean { /* … */ }
+
+// registrarlo en el servidor de MBeans de esta JVM
+ManagementFactory.getPlatformMBeanServer()
+        .registerMBean(new Contador(), new ObjectName("com.ejemplo:type=Contador"));</code></pre>
+
+      <h2 id="plataforma">Los MXBeans de la propia JVM</h2>
+      <p>La JVM se describe a sí misma con MXBeans, accesibles desde el código con <code>ManagementFactory</code>:
+        <code>MemoryMXBean</code> (memoria), <code>ThreadMXBean</code> (hilos, bloqueos), <code>GarbageCollectorMXBean</code>
+        (recolecciones y su tiempo), <code>OperatingSystemMXBean</code> (CPU, memoria del equipo) y
+        <code>RuntimeMXBean</code> (versión, argumentos de arranque). Son la fuente de casi todas las métricas de la JVM
+        que ves en un panel de monitorización, aunque nunca hayas abierto JConsole.</p>
+
+      <h2 id="spring">JMX en Spring y Spring Boot</h2>
+      <ul>
+        <li><strong>Exportar beans como MBeans:</strong> Spring puede publicar un bean como MBean anotándolo con
+          <code>@ManagedResource</code> y sus métodos con <code>@ManagedAttribute</code> u
+          <code>@ManagedOperation</code>.</li>
+        <li><strong>Desactivado por defecto en Spring Boot</strong> (desde la 2.2): se enciende con
+          <code>spring.jmx.enabled=true</code>. Entonces los <em>endpoints</em> de Actuator (salud, métricas…) también se
+          publican por JMX.</li>
+        <li><strong>Hoy se prefiere HTTP:</strong> en contenedores y Kubernetes, las métricas se sacan por HTTP con
+          Actuator y Micrometer hacia Prometheus. Micrometer las lee, a su vez, de los MXBeans de la JVM.</li>
+      </ul>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> no abre JMX,
+        pero lo usa sin verlo: su panel de Grafana (carpeta <code>observability</code>) dibuja la memoria del
+        <em>heap</em> con las métricas <code>jvm_memory_used_bytes</code> y <code>jvm_memory_committed_bytes</code>, que
+        Spring Boot publica en <code>/actuator/prometheus</code>. Micrometer obtiene esos números de los MXBeans de memoria
+        de la JVM. Las métricas propias del juego (tiempo de cada jugada de un bot, tamaño de la cola de análisis) van por el
+        mismo camino, sin pasar por JMX.</p>
+
+      <h2 id="otros-significados">Otros significados de «bean»</h2>
+      <p>Un MBean no es un JavaBean, ni un Spring bean, ni un bean de CDI, ni un EJB. La tabla completa está en la ficha
+        de <a href="spring-core.html#bean-desambiguacion">Spring Core</a> y en el <a href="../glosario.html#bean">glosario</a>.</p>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Abrir el puerto JMX remoto sin autenticación ni TLS:</strong> quien llegue a él puede invocar
+          operaciones dentro de tu JVM, y en la práctica ejecutar código. Si hace falta, solo en red privada, con usuario y
+          cifrado, o mejor por un túnel.</li>
+        <li><strong>Usar tipos propios en un MBean estándar:</strong> la consola no tiene tus clases y no los puede mostrar.
+          Usa un MXBean.</li>
+        <li><strong>Esperar ver los beans de Spring Boot en JConsole sin más:</strong> JMX está apagado por defecto.</li>
+        <li><strong>Confundir MBean con Spring bean:</strong> uno es un objeto administrable desde fuera de la JVM; el otro,
+          un objeto gestionado por el contenedor de Spring.</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="jmx"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/jmx/introduction-jmx-technology.html" target="_blank" rel="noopener">Introduction to JMX Technology</a> (Oracle, guía de JMX, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.management/java/lang/management/ManagementFactory.html" target="_blank" rel="noopener">ManagementFactory</a> (API de Java 25: MXBeans de la plataforma, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.management/javax/management/MXBean.html" target="_blank" rel="noopener">MXBean</a> (API de Java 25: tipos abiertos, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/actuator/jmx.html" target="_blank" rel="noopener">Monitoring and Management over JMX</a> (Spring Boot Actuator: desactivado por defecto, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/integration/jmx.html" target="_blank" rel="noopener">JMX</a> (Spring Framework: <code>@ManagedResource</code>, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>

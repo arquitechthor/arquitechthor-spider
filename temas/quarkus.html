@@ -52,7 +52,8 @@
           datos) sobre las que escribes solo la lógica de tu aplicación.</li>
         <li><strong><a href="../tema.html?id=dependency-injection">Inyección de dependencias</a>:</strong> en lugar de que
           cada clase cree los objetos que necesita, el framework se los entrega ya construidos. Cada objeto gestionado así se
-          llama <em>bean</em>.</li>
+          llama <em>bean</em>. En Quarkus son beans de <a href="cdi.html">CDI</a>, no de Spring (la palabra tiene varios
+          significados en Java: ver la <a href="spring-core.html#bean-desambiguacion">tabla de Spring Core</a>).</li>
         <li><strong>Extensión:</strong> en Quarkus, cada integración (REST, Kafka, PostgreSQL, un cliente de LLM) es una
           extensión que se añade como dependencia y que trae su configuración y su parte de compilación.</li>
         <li><strong>Imagen nativa:</strong> un ejecutable del sistema operativo generado con GraalVM a partir del código Java,
@@ -69,8 +70,8 @@
         Config) son estándares de Jakarta EE y MicroProfile, así que quien viene de Java empresarial los reconoce.</p>
 
       <h2 id="como-funciona">Cómo funciona: el trabajo se hace al compilar</h2>
-      <p>Un framework clásico, al arrancar, escanea el <em>classpath</em> (todas las clases disponibles), lee anotaciones con
-        reflexión, decide qué beans crear y monta proxies. Quarkus mueve casi todo eso a la compilación:</p>
+      <p>Un framework clásico, al arrancar, escanea el <a href="classpath.html"><em>classpath</em></a> (todas las clases
+        disponibles), lee anotaciones con <a href="reflection.html">reflexión</a>, decide qué beans crear y monta proxies. Quarkus mueve casi todo eso a la compilación:</p>
       <ol>
         <li>Al compilar, cada extensión analiza tu código y genera el código que conecta las piezas (qué beans hay, qué
           rutas REST, qué clientes).</li>
@@ -82,11 +83,30 @@
         de tiempo de compilación en el entorno de producción, no tiene efecto; hay que volver a construir. La documentación
         marca cada propiedad con un candado cuando es de este tipo.</p>
 
+      <h2 id="beans">Los beans en Quarkus</h2>
+      <p>Quarkus sí usa beans: los de <a href="cdi.html">CDI</a>, el estándar de Jakarta EE, con su propio motor,
+        <strong>ArC</strong>. Se declaran con <code>@ApplicationScoped</code>, <code>@Singleton</code> o
+        <code>@RequestScoped</code>, se inyectan con <code>@Inject</code> (o por constructor) y los métodos
+        <code>@Produces</code> hacen el papel del <code>@Bean</code> de Spring. Lo que cambia es el momento:</p>
+      <ul>
+        <li>La frase que describe a Spring Boot («arranca, escanea el classpath, lee anotaciones por reflexión y monta los
+          beans en tiempo de ejecución») en Quarkus sería: «<strong>al compilar</strong>, indexa las clases, resuelve los
+          beans y genera el código que los conecta; al arrancar solo lo ejecuta».</li>
+        <li>El índice de clases lo hace <strong>Jandex</strong>; una dependencia con su índice
+          (<code>META-INF/jandex.idx</code>) se revisa en busca de beans automáticamente.</li>
+        <li>Los beans que nadie usa se <strong>eliminan al compilar</strong>.</li>
+        <li><code>@ApplicationScoped</code> se inyecta con un <em>proxy</em> y se crea al primer uso;
+          <code>@Singleton</code> se inyecta directamente, sin <em>proxy</em>.</li>
+        <li>ArC implementa CDI Lite (más algunas piezas de CDI Full, como los decoradores) y no admite EJB: un
+          <code>@jakarta.ejb.Singleton</code> se ignora.</li>
+      </ul>
+      <p>Todo lo demás de CDI (ámbitos, cualificadores, alternativas, interceptores, eventos y la tabla de equivalencias
+        con Spring) está en su <a href="cdi.html">ficha</a>.</p>
+
       <h2 id="conceptos">Conceptos clave</h2>
       <ul>
-        <li><strong>CDI con ArC:</strong> Quarkus implementa el estándar CDI con su propio motor (ArC), resuelto al compilar.
-          Los beans se declaran con <code>@ApplicationScoped</code> (una instancia para toda la aplicación) o
-          <code>@RequestScoped</code>, y se inyectan por constructor o con <code>@Inject</code>.</li>
+        <li><strong>CDI con ArC:</strong> Quarkus implementa el estándar CDI con su propio motor (ArC), resuelto al compilar
+          (detalles en <a href="#beans">Los beans en Quarkus</a>).</li>
         <li><strong>Configuración:</strong> se lee de <code>application.properties</code> (o <code>application.yaml</code> con
           la extensión <code>quarkus-config-yaml</code>), de variables de entorno y de propiedades del sistema, con este
           orden de prioridad de mayor a menor: sistema, entorno, fichero. Se inyecta con <code>@ConfigProperty</code> o se

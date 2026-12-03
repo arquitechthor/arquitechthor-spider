@@ -12,6 +12,13 @@ línea al "Registro de sesiones".
 
 ## Estado actual
 
+- **Los significados de «bean» (2026-12-03, petición del usuario):** desambiguación completa del término. Fichas
+  nuevas `javabeans` (convención de Java SE), `cdi` (estándar de Jakarta EE, con ámbitos, productores,
+  cualificadores, interceptores, eventos, CDI Lite/Full, ArC de Quarkus y tabla de equivalencias con Spring), `ejb`
+  (tipos, historia y por qué nació Spring) y `jmx` (MBeans y MXBeans). Tabla con los seis significados en
+  `spring-core` (`#bean-desambiguacion`) y concepto «Bean» en el glosario, enlazados desde cada ficha; secciones
+  nuevas «¿Y en Quarkus o Jakarta EE?» (Spring Core) y «Los beans en Quarkus» (Quarkus). 32 preguntas nuevas.
+  Probadas en Chrome sin ventana y a 375 px. Pendiente de revisión del usuario.
 - **Classpath, reflexión y beans (2026-12-03, petición del usuario):** tres fichas para entender la frase «Spring Boot
   arranca, escanea el classpath, lee anotaciones por reflexión y monta los beans en tiempo de ejecución». Temas nuevos
   bajo Java `classpath` («Classpath y carga de clases») y `reflection` («Reflexión y anotaciones»), y ficha de
@@ -539,6 +546,16 @@ los beans: son el núcleo de Spring Core; alias «Beans», «Contenedor IoC»…
 `classpath` ↔ `reflection`, `jvm-memory`, `maven`, `spring-boot`, `spring-core`; `reflection` ↔ `spring-core`,
 `modern-java`, `dependency-injection`; `spring-core` ↔ `spring-boot`, `spring-context`. Siglas nuevas: IDE, CSV, BOM,
 ZIP. 556 nodos.
+
+**2026-12-03: los significados de «bean»** (petición del usuario): nodos nuevos `javabeans` («JavaBeans», tras
+`reflection`, `prioridad` 2) y `jmx` («JMX (Java Management Extensions)», tras `javabeans`, `prioridad` 3) bajo `java`;
+`cdi` («CDI (Contexts and Dependency Injection)», tras `dependency-injection`, `prioridad` 1) y `ejb` («Enterprise
+JavaBeans (EJB)», tras `cdi`, `prioridad` 3) bajo `java-backend`. No se crea nodo de Jakarta EE: es un concepto del
+glosario (`jakarta-ee`), como «Bean» (`bean`, la desambiguación) y «POJO» (`pojo`). Relacionados recíprocos:
+`spring-core` ↔ los cuatro; `javabeans` ↔ `cdi`, `ejb`, `jmx`, `reflection`, `modern-java`, `jpa`; `cdi` ↔ `quarkus`,
+`dependency-injection`, `ejb`, `transaction-management`; `ejb` ↔ `transaction-management`; `jmx` ↔ `jvm-memory`,
+`jvm-profiling`, `metrics`, `prometheus`. Siglas nuevas: EJB, JMX, EE, J2EE, SE, JSF, JSP, JSR, JMS, RMI, WAR, EAR, XML,
+POJO; CDI enlaza a su ficha. 560 nodos.
 
 ### 4.3 Preguntas: `data/preguntas/<id>.json`
 
@@ -1163,6 +1180,7 @@ aunque casi todo esté en "Próximamente", porque la autoevaluación ya funciona
 
 | Fecha | Qué se hizo |
 |---|---|
+| 2026-12-03 | **Desambiguación de «bean»** (petición del usuario: «¿Bean es de Java o de Spring?»): fichas `javabeans`, `cdi`, `ejb` y `jmx` (30 preguntas) y 2 preguntas más en `spring-core`; tabla de los seis significados en Spring Core, concepto `bean` en el glosario, secciones sobre beans en Quarkus, `Introspector` en Reflexión. Contrastado con la especificación CDI 4.1 y la página de CDI 5.0, las guías de CDI de Quarkus, Weld, Jakarta EE 11 y 12, Enterprise Beans 4.0, la API de `java.beans` y `java.management` y la documentación de JMX de Spring Boot. Tablas en `.table-wrap`; 375 px sin scroll horizontal. |
 | 2026-12-03 | **Fichas de classpath, reflexión y Spring Core** (petición del usuario, para entender cómo arranca Spring Boot): `temas/classpath.html`, `temas/reflection.html` y `temas/spring-core.html`, 27 preguntas (la opción más larga es la correcta en 4, 4 y 2 de 9), contrastadas con el manual de `java` y la API de `ClassLoader` del JDK 25, los tutoriales de Oracle, JEP 403 y la documentación de Spring Framework 7 y Spring Boot 4. Chrome sin ventana: cabecera, cuestionario y 375 px sin scroll horizontal. |
 | 2026-11-30 | **Deep Learning con resumen en audio** (petición del usuario): recurso de Kopi `4871666d-…` (comprobado: `AUDIO`, «Deep Learning»), `"audio": true` en `nodos.json`, bloque antes de «Qué es» y `audio-kopi.js` en `temas/deep-learning.html`. |
 | 2026-11-30 | Pie del resumen en audio (petición del usuario): queda solo «(conversación generada con NotebookLM)» en las cuatro fichas con audio. |

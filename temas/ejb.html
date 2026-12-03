@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enterprise JavaBeans (EJB) — Tech Spider</title>
+<meta name="description" content="Qué son los Enterprise JavaBeans: tipos, servicios del contenedor, su historia desde EJB 1.0, por qué nació Spring y cómo se sustituyen hoy por CDI.">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/ejb.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="ejb">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p><strong>Enterprise JavaBeans</strong> (EJB; hoy oficialmente <em>Jakarta Enterprise Beans</em>) es el modelo de
+        <strong>componentes de servidor</strong> del Java empresarial clásico. Un EJB es una clase de negocio que despliegas
+        en un <strong>servidor de aplicaciones</strong> (WildFly, WebLogic, WebSphere, Payara…), y el servidor le da gratis
+        lo que entonces costaba mucho programar: transacciones, seguridad, acceso remoto desde otros equipos, un
+        <em>pool</em> de instancias para atender muchas peticiones a la vez, tareas programadas y mensajería.</p>
+      <p>Pese al nombre, un EJB <strong>no es un <a href="javabeans.html">JavaBean</a></strong>: se tomó la palabra porque
+        estaba de moda en Java en 1998, pero son ideas distintas. Hoy es tecnología de mantenimiento: lo nuevo en Jakarta
+        EE se escribe con <a href="cdi.html">CDI</a>, y en el resto del ecosistema con Spring o Quarkus. Merece la pena
+        conocerlo porque sigue en muchas aplicaciones de bancos, aseguradoras y administraciones, y porque explica por qué
+        nació Spring.</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>Servidor de aplicaciones:</strong> un programa que ejecuta aplicaciones Java empresariales y les ofrece
+          servicios comunes (conexiones a bases de datos, transacciones, seguridad, colas). Las aplicaciones se despliegan
+          dentro de él como ficheros WAR o EAR.</li>
+        <li><strong>Contenedor de EJB:</strong> la parte del servidor que crea los EJB, los guarda en un <em>pool</em> y
+          envuelve cada llamada con sus servicios.</li>
+        <li><strong>Transacción gestionada por el contenedor:</strong> el servidor abre una transacción antes del método y
+          la confirma o deshace al salir, sin código tuyo.</li>
+        <li><strong>Mensajería</strong> (JMS): colas y temas para que dos partes se comuniquen sin esperar respuesta.</li>
+      </ul>
+
+      <h2 id="tipos">Tipos de EJB</h2>
+      <ul>
+        <li><strong>Sin estado</strong> (<code>@Stateless</code>): el más común. No recuerda nada entre llamadas; el
+          servidor tiene varias instancias en un <em>pool</em> y usa cualquiera libre.</li>
+        <li><strong>Con estado</strong> (<code>@Stateful</code>): una instancia por cliente que conserva datos entre
+          llamadas, como un carrito de la compra.</li>
+        <li><strong>Único</strong> (<code>@Singleton</code> de <code>jakarta.ejb</code>, desde EJB 3.1): una instancia para
+          toda la aplicación, con control de concurrencia (<code>@Lock</code>) y opción de crearse al arrancar
+          (<code>@Startup</code>).</li>
+        <li><strong>Dirigido por mensajes</strong> (<code>@MessageDriven</code>): no se llama directamente; se ejecuta cada
+          vez que llega un mensaje a una cola JMS.</li>
+      </ul>
+      <p>Y los servicios que se piden con anotaciones: <code>@TransactionAttribute</code> (por defecto, todo método público
+        se ejecuta en una transacción), <code>@RolesAllowed</code> (seguridad), <code>@Asynchronous</code> (en otro hilo),
+        <code>@Schedule</code> (tareas programadas tipo cron), <code>@Remote</code> (llamable desde otro equipo) y
+        <code>@EJB</code> para inyectar uno en otro.</p>
+      <pre><code>@Stateless
+public class Transferencias {
+
+    @PersistenceContext
+    EntityManager em;
+
+    @RolesAllowed("cajero")
+    public void transferir(long origen, long destino, BigDecimal importe) {
+        // el contenedor ya ha abierto una transacción: si algo lanza una excepción
+        // de sistema, todo lo hecho aquí se deshace
+    }
+}</code></pre>
+
+      <h2 id="historia">De EJB 1 a hoy</h2>
+      <ol>
+        <li><strong>EJB 1.0 (1998) y 2.x (J2EE):</strong> cada componente necesitaba varias interfaces (la «home», la
+          remota), ficheros XML de despliegue (<code>ejb-jar.xml</code>) y heredar de interfaces del contenedor. Había
+          además <em>entity beans</em> para guardar datos, lentos y difíciles de probar. Probar un EJB exigía desplegarlo
+          en el servidor.</li>
+        <li><strong>La reacción: Spring (2003).</strong> Rod Johnson publicó en 2002 un libro sobre diseño J2EE con un
+          marco de ejemplo que daba lo mismo (transacciones, inyección) a clases Java normales, sin servidor de
+          aplicaciones. Ese código se convirtió en Spring, cuya primera versión estable llegó en 2004, junto a otro libro
+          con un título que lo decía todo: <em>J2EE Development without EJB</em>.</li>
+        <li><strong>EJB 3.0 (2006, Java EE 5):</strong> aprendió la lección: clases normales con anotaciones, sin
+          interfaces obligatorias ni XML. Los <em>entity beans</em> se sustituyeron por <a href="../tema.html?id=jpa">JPA</a>.
+          EJB 3.1 (2009) añadió <code>@Singleton</code>, <code>@Asynchronous</code> y «EJB Lite», un subconjunto para
+          aplicaciones web.</li>
+        <li><strong>Jakarta Enterprise Beans 4.0 (Jakarta EE 9, 2020):</strong> cambió los paquetes de
+          <code>javax.ejb</code> a <code>jakarta.ejb</code>, eliminó piezas antiguas (como la interoperabilidad
+          distribuida) y dejó como opcional la API de la época 2.x. La 4.1 se prepara para Jakarta EE 12. La plataforma
+          completa incluye EJB y el perfil web, la versión Lite.</li>
+      </ol>
+
+      <h2 id="hoy">EJB frente a CDI hoy</h2>
+      <p>CDI llegó después y fue absorbiendo lo que hacía EJB, de modo que una clase CDI normal ya puede hacer casi todo:</p>
+      <ul>
+        <li><code>@Stateless</code> → un bean <code>@ApplicationScoped</code> o <code>@RequestScoped</code> de CDI.</li>
+        <li>Transacciones del contenedor → <code>@Transactional</code> de Jakarta Transactions (un interceptor de CDI).</li>
+        <li><code>@Asynchronous</code> y <code>@Schedule</code> → Jakarta Concurrency, que ofrece sus propias versiones
+          para beans de CDI.</li>
+        <li><code>@EJB</code> → <code>@Inject</code>.</li>
+      </ul>
+      <p>Lo que sigue siendo más propio de EJB: el acceso remoto con <code>@Remote</code> y los beans dirigidos por mensajes
+        integrados con el servidor. Quarkus y Spring no admiten EJB; migrar una aplicación a ellos implica pasar sus EJB a
+        beans de CDI o de Spring.</p>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> no usa EJB,
+        pero dos de sus decisiones son justo lo contrario de lo que EJB daba por defecto, y ayudan a ver por qué el modelo
+        cambió:</p>
+      <ul>
+        <li><strong>Sin transacción automática en cada caso de uso</strong> (ADR-014): en un <code>@Stateless</code>, todo
+          método público abre una transacción sin que lo pidas. En Kopi Chess cada guardado es atómico en el repositorio y
+          el bloqueo optimista detecta a quien guardó en medio; envolver el caso de uso entero no añadía nada.</li>
+        <li><strong>Lógica de negocio que se prueba con <code>new</code></strong> (ADR-002): los casos de uso no dependen
+          de ningún contenedor. Era la gran queja contra los EJB 2.x, que solo se podían probar desplegados.</li>
+        <li><strong>Un JAR que se ejecuta solo:</strong> Spring Boot lleva el servidor (Tomcat) dentro de la aplicación, al
+          revés que el modelo EJB, donde la aplicación se despliega dentro del servidor.</li>
+      </ul>
+
+      <h2 id="otros-significados">Otros significados de «bean»</h2>
+      <p>Un EJB no es un JavaBean, ni un bean de CDI, ni un Spring bean, ni un MBean de JMX. La tabla completa está en la
+        ficha de <a href="spring-core.html#bean-desambiguacion">Spring Core</a> y en el
+        <a href="../glosario.html#bean">glosario</a>.</p>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Escribir código nuevo con EJB</strong> en un proyecto Jakarta EE moderno: CDI con
+          <code>@Transactional</code> hace lo mismo con menos ataduras.</li>
+        <li><strong>Llamar a un método de un EJB desde la misma clase</strong> (<code>this.otro()</code>): la llamada no pasa
+          por el contenedor y no recibe su transacción ni su seguridad (el mismo problema que con los <em>proxies</em> de
+          Spring).</li>
+        <li><strong>Confundir <code>jakarta.ejb.Singleton</code> con <code>jakarta.inject.Singleton</code>:</strong> el
+          primero es un EJB con bloqueo por defecto en cada método; el segundo, un bean de CDI sin nada de eso.</li>
+        <li><strong>Guardar estado de usuario en un <code>@Stateless</code>:</strong> la siguiente llamada puede ir a otra
+          instancia del <em>pool</em>.</li>
+        <li><strong>Esperar que una excepción comprobada deshaga la transacción:</strong> por defecto solo lo hacen las de
+          sistema (no comprobadas); para las demás hay que marcarlo (<code>@ApplicationException(rollback = true)</code>).</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="ejb"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://jakarta.ee/specifications/enterprise-beans/" target="_blank" rel="noopener">Jakarta Enterprise Beans</a> (versiones 3.2, 4.0 y 4.1, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/specifications/enterprise-beans/4.0/" target="_blank" rel="noopener">Jakarta Enterprise Beans 4.0</a> (eliminaciones y API 2.x opcional, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/specifications/platform/12/" target="_blank" rel="noopener">Jakarta EE Platform 12</a> (Enterprise Beans en la plataforma y Lite en el perfil web, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/learn/docs/jakartaee-tutorial/current/entbeans/ejb-intro/ejb-intro.html" target="_blank" rel="noopener">Enterprise Beans</a> (tutorial de Jakarta EE, consultada el 03/12/2026).</li>
+        <li><a href="https://spring.io/blog/2006/11/09/spring-framework-the-origins-of-a-project-and-a-name" target="_blank" rel="noopener">Spring Framework: The Origins of a Project and a Name</a> (blog de Spring, Rod Johnson, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>

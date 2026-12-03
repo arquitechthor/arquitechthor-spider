@@ -1,0 +1,135 @@
+[
+  {
+    "id": "javabeans-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué es un JavaBean?",
+    "opciones": [
+      "Un objeto que crea y gestiona el contenedor de Spring al arrancar.",
+      "Una clase que sigue una convención: constructor vacío y get/set.",
+      "Un componente de servidor con transacciones y seguridad incluidas.",
+      "Un objeto que se administra desde fuera de la JVM con una consola."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "JavaBeans es una convención de Java SE: constructor público sin parámetros, propiedades con getters y setters y, normalmente, Serializable. Las otras opciones describen un Spring bean, un EJB y un MBean de JMX, que comparten la palabra pero son otra cosa.",
+    "fuentes": [
+      "https://docs.oracle.com/javase/tutorial/javabeans/"
+    ]
+  },
+  {
+    "id": "javabeans-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "Siguiendo la convención JavaBeans, ¿qué métodos definen una propiedad booleana llamada activo?",
+    "opciones": [
+      "activo() y activo(boolean)",
+      "getActivo() y putActivo(boolean)",
+      "isActivo() y setActivo(boolean)",
+      "readActivo() y writeActivo(boolean)"
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Las propiedades se leen con getX y se escriben con setX; para un boolean se admite isX como lector. activo() es el estilo de los records, que no siguen la convención; put, read y write no son prefijos de JavaBeans.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/beans/Introspector.html"
+    ]
+  },
+  {
+    "id": "javabeans-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Por qué un record de Java no cumple la convención JavaBeans?",
+    "opciones": [
+      "Porque no tiene constructor vacío ni setters, y sus lectores no usan el prefijo get.",
+      "Porque no se puede serializar a JSON ni convertir en bytes de ninguna forma.",
+      "Porque sus campos son públicos y se pueden cambiar desde cualquier otra clase.",
+      "Porque solo puede tener un componente, y un JavaBean necesita varias propiedades."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Un record es inmutable: su único constructor recibe todos los componentes, no tiene setters y sus métodos de lectura se llaman como el componente (nombre()). Sí se puede serializar, sus campos son privados y finales, y puede tener varios componentes.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html"
+    ]
+  },
+  {
+    "id": "javabeans-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué hace java.beans.Introspector?",
+    "opciones": [
+      "Compila clases nuevas con getters y setters generados.",
+      "Descubre por reflexión las propiedades de una clase.",
+      "Registra la clase como bean en el contenedor de Spring.",
+      "Comprueba en cada llamada que los setters son seguros."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Introspector analiza una clase (por reflexión y por las reglas de nombres, o mediante una clase BeanInfo) y devuelve sus propiedades, eventos y métodos. No genera código, no tiene relación con Spring y no vigila llamadas.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/beans/Introspector.html"
+    ]
+  },
+  {
+    "id": "javabeans-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿En qué módulo del JDK está el paquete java.beans, y por qué?",
+    "opciones": [
+      "En java.base, porque todas las clases de Java dependen de él para funcionar.",
+      "En java.sql, porque nació para describir las filas de una base de datos.",
+      "En java.management, porque se usa para vigilar la memoria de la JVM.",
+      "En java.desktop, porque nació para componentes visuales de interfaces gráficas."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "java.beans está en el módulo java.desktop: la especificación JavaBeans nació para componentes reutilizables que se combinaban en editores visuales. java.management es el de JMX, otro significado de «bean».",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/beans/package-summary.html"
+    ]
+  },
+  {
+    "id": "javabeans-006",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué crítica se suele hacer a las clases escritas como JavaBeans con un setter para cada campo?",
+    "opciones": [
+      "Que no se pueden convertir a JSON con las librerías habituales.",
+      "Que el objeto existe a medias y cualquiera puede cambiarlo después.",
+      "Que la JVM no puede crear objetos con un constructor sin parámetros.",
+      "Que obligan a heredar de una clase base del paquete java.beans."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Entre el new y el último setter el objeto está incompleto, y los setters públicos permiten cambiarlo desde cualquier parte, sin proteger sus reglas. Por eso se prefieren objetos inmutables (records) creados por constructor. Las librerías de JSON los entienden y no hay que heredar de nada.",
+    "fuentes": [
+      "https://docs.oracle.com/javase/tutorial/javabeans/"
+    ]
+  },
+  {
+    "id": "javabeans-007",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué es un POJO?",
+    "opciones": [
+      "Un JavaBean que además implementa la interfaz Serializable.",
+      "Una clase anotada para que la gestione un contenedor de Jakarta EE.",
+      "Un objeto Java normal que no depende de clases de ningún framework.",
+      "Un objeto de Java que solo tiene campos públicos y ningún método."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "POJO (Plain Old Java Object) es un objeto corriente, sin herencia ni interfaces obligatorias de un framework, que se puede crear con new y probar sin contenedor. Un JavaBean es un POJO con una convención de nombres, pero no todo POJO es un JavaBean.",
+    "fuentes": [
+      "https://martinfowler.com/bliki/POJO.html"
+    ]
+  }
+]

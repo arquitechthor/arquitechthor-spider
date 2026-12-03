@@ -1,0 +1,135 @@
+[
+  {
+    "id": "ejb-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué es un Enterprise JavaBean (EJB)?",
+    "opciones": [
+      "Una clase con constructor vacío y propiedades accesibles con get y set.",
+      "Un componente de servidor al que el servidor da transacciones y seguridad.",
+      "Un objeto que se vigila desde una consola externa a la JVM.",
+      "El contenedor de inyección de dependencias de Spring Framework."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Un EJB es un componente de negocio desplegado en un servidor de aplicaciones, que recibe del contenedor transacciones, seguridad, concurrencia, acceso remoto o mensajería. Pese al nombre no es un JavaBean (opción A); las otras describen un MBean y el contenedor de Spring.",
+    "fuentes": [
+      "https://jakarta.ee/learn/docs/jakartaee-tutorial/current/entbeans/ejb-intro/ejb-intro.html"
+    ]
+  },
+  {
+    "id": "ejb-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué tipo de EJB se ejecuta cada vez que llega un mensaje a una cola, sin que nadie lo llame directamente?",
+    "opciones": [
+      "@Stateless",
+      "@Stateful",
+      "@Singleton",
+      "@MessageDriven"
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "Los beans dirigidos por mensajes (@MessageDriven) consumen mensajes, normalmente de JMS. Los de sesión (sin estado, con estado y único) se invocan mediante llamadas a sus métodos.",
+    "fuentes": [
+      "https://jakarta.ee/learn/docs/jakartaee-tutorial/current/entbeans/ejb-intro/ejb-intro.html"
+    ]
+  },
+  {
+    "id": "ejb-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Un EJB @Stateless guarda en un campo el usuario de la llamada anterior para usarlo después. ¿Qué problema tiene?",
+    "opciones": [
+      "La siguiente llamada puede atenderla otra instancia del pool, sin ese dato.",
+      "El servidor borra todos los campos de la clase cada vez que termina un método.",
+      "Los EJB sin estado no pueden tener campos de ningún tipo, ni privados ni públicos.",
+      "El campo se comparte entre todas las aplicaciones desplegadas en el servidor."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Un EJB sin estado no garantiza que dos llamadas vayan a la misma instancia: el servidor usa cualquiera libre de su pool. Para conservar datos por cliente existe @Stateful. Los campos sí se permiten (por ejemplo, recursos inyectados) y no se comparten entre aplicaciones.",
+    "fuentes": [
+      "https://jakarta.ee/learn/docs/jakartaee-tutorial/current/entbeans/ejb-intro/ejb-intro.html"
+    ]
+  },
+  {
+    "id": "ejb-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Por defecto, ¿qué hace el contenedor con las transacciones al llamar a un método público de un EJB de sesión?",
+    "opciones": [
+      "Nada: hay que abrir y cerrar la transacción a mano en cada método.",
+      "Abre una transacción solo si el método tiene la palabra save en el nombre.",
+      "Ejecuta el método en una transacción, uniéndose a la que ya exista.",
+      "Abre una transacción nueva e independiente en cada llamada, siempre."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "El atributo por defecto de las transacciones gestionadas por el contenedor es REQUIRED: si ya hay una transacción, el método se une a ella; si no, el contenedor abre una. REQUIRES_NEW sería la que abre siempre una nueva.",
+    "fuentes": [
+      "https://jakarta.ee/learn/docs/jakartaee-tutorial/current/entbeans/ejb-intro/ejb-intro.html"
+    ]
+  },
+  {
+    "id": "ejb-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué cambió con EJB 3.0 (Java EE 5) respecto a EJB 2.x?",
+    "opciones": [
+      "Clases normales con anotaciones en lugar de interfaces obligatorias y XML.",
+      "Se eliminaron las transacciones gestionadas por el contenedor del servidor.",
+      "Los EJB pasaron a ejecutarse en el navegador en lugar de en el servidor.",
+      "Se añadieron los entity beans como única forma de guardar datos en una base."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "EJB 3.0 simplificó el modelo: POJO con anotaciones, sin interfaces home ni descriptores XML obligatorios, y sustituyó los entity beans por JPA. Las transacciones del contenedor se mantuvieron y los EJB siguen en el servidor.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/enterprise-beans/"
+    ]
+  },
+  {
+    "id": "ejb-006",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "En un proyecto Jakarta EE moderno, ¿con qué se sustituye normalmente un EJB @Stateless con transacciones?",
+    "opciones": [
+      "Con un JavaBean serializable y un fichero ejb-jar.xml.",
+      "Con un MBean registrado en el servidor de MBeans de la JVM.",
+      "Con un servlet que abre la transacción en cada petición HTTP.",
+      "Con un bean de CDI y la anotación @Transactional."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "CDI fue absorbiendo los servicios de EJB: un bean @ApplicationScoped o @RequestScoped con @Transactional (un interceptor de Jakarta Transactions) da lo mismo con menos ataduras. Un MBean es para administración y un servlet no es el sitio de la lógica transaccional.",
+    "fuentes": [
+      "https://jakarta.ee/specifications/transactions/"
+    ]
+  },
+  {
+    "id": "ejb-007",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué relación histórica tiene Spring con los EJB?",
+    "opciones": [
+      "Spring es la implementación de referencia de la especificación EJB.",
+      "Spring nació como alternativa ligera a los EJB, sin servidor de aplicaciones.",
+      "Spring se creó para convertir automáticamente EJB en microservicios.",
+      "Ninguna: Spring apareció años después de que se retiraran los EJB."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Spring surgió en 2003 del código de un libro de Rod Johnson que daba transacciones e inyección a clases Java normales, sin los EJB 2.x ni un servidor de aplicaciones. No implementa EJB, y los EJB siguen existiendo hoy como Jakarta Enterprise Beans.",
+    "fuentes": [
+      "https://spring.io/blog/2006/11/09/spring-framework-the-origins-of-a-project-and-a-name"
+    ]
+  }
+]

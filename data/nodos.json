@@ -154,7 +154,8 @@
       "classpath",
       "spring-core",
       "modern-java",
-      "dependency-injection"
+      "dependency-injection",
+      "javabeans"
     ],
     "revisado": "2026-12-03",
     "alias": [
@@ -170,6 +171,68 @@
     ]
   },
   {
+    "id": "javabeans",
+    "nombre": "JavaBeans",
+    "tipo": "tema",
+    "padre": "java",
+    "area": "fundamentals",
+    "frase": "Clases con constructor vacío y propiedades que se leen y se cambian con get y set.",
+    "estado": "publicado",
+    "evaluable": true,
+    "prioridad": 2,
+    "relacionados": [
+      "spring-core",
+      "cdi",
+      "ejb",
+      "jmx",
+      "reflection",
+      "modern-java",
+      "jpa"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "JavaBean",
+      "Java Bean",
+      "java.beans",
+      "Getters y setters",
+      "Getter",
+      "Setter",
+      "Introspector",
+      "PropertyDescriptor",
+      "POJO"
+    ]
+  },
+  {
+    "id": "jmx",
+    "nombre": "JMX (Java Management Extensions)",
+    "tipo": "tema",
+    "padre": "java",
+    "area": "fundamentals",
+    "frase": "Vigilar y administrar una JVM en marcha con MBeans: memoria, hilos, ajustes y operaciones.",
+    "estado": "publicado",
+    "evaluable": true,
+    "prioridad": 3,
+    "relacionados": [
+      "javabeans",
+      "spring-core",
+      "jvm-memory",
+      "jvm-profiling",
+      "metrics",
+      "prometheus"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "JMX",
+      "MBean",
+      "MBeans",
+      "MXBean",
+      "Managed Bean (JMX)",
+      "JConsole",
+      "MBeanServer",
+      "java.management"
+    ]
+  },
+  {
     "id": "jvm-memory",
     "nombre": "JVM & Memory Management",
     "tipo": "tema",
@@ -179,7 +242,8 @@
     "evaluable": true,
     "prioridad": 1,
     "relacionados": [
-      "classpath"
+      "classpath",
+      "jmx"
     ]
   },
   {
@@ -211,7 +275,8 @@
       "functional-programming",
       "oop",
       "solid",
-      "reflection"
+      "reflection",
+      "javabeans"
     ],
     "alias": [
       "Java moderno",
@@ -1117,7 +1182,70 @@
       "clean-architecture",
       "solid",
       "quarkus",
-      "reflection"
+      "reflection",
+      "cdi"
+    ]
+  },
+  {
+    "id": "cdi",
+    "nombre": "CDI (Contexts and Dependency Injection)",
+    "tipo": "tema",
+    "padre": "java-backend",
+    "area": "backend",
+    "frase": "El estándar de Jakarta EE que crea objetos gestionados y se los entrega a quien los pide.",
+    "estado": "publicado",
+    "evaluable": true,
+    "prioridad": 1,
+    "relacionados": [
+      "javabeans",
+      "spring-core",
+      "quarkus",
+      "dependency-injection",
+      "ejb",
+      "transaction-management"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "CDI",
+      "Jakarta CDI",
+      "Beans de CDI",
+      "CDI beans",
+      "@Inject",
+      "@ApplicationScoped",
+      "@Produces",
+      "Weld",
+      "ArC",
+      "CDI Lite",
+      "Jakarta Dependency Injection",
+      "JSR 330"
+    ]
+  },
+  {
+    "id": "ejb",
+    "nombre": "Enterprise JavaBeans (EJB)",
+    "tipo": "tema",
+    "padre": "java-backend",
+    "area": "backend",
+    "frase": "Componentes de servidor del Java clásico con transacciones, seguridad y mensajería.",
+    "estado": "publicado",
+    "evaluable": true,
+    "prioridad": 3,
+    "relacionados": [
+      "javabeans",
+      "cdi",
+      "spring-core",
+      "transaction-management"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "EJB",
+      "Jakarta Enterprise Beans",
+      "Enterprise Beans",
+      "@Stateless",
+      "@Stateful",
+      "@MessageDriven",
+      "Session bean",
+      "Servidor de aplicaciones"
     ]
   },
   {
@@ -1155,7 +1283,11 @@
       "reflection",
       "spring-boot",
       "spring-context",
-      "classpath"
+      "classpath",
+      "javabeans",
+      "cdi",
+      "ejb",
+      "jmx"
     ],
     "revisado": "2026-12-03",
     "alias": [
@@ -1169,7 +1301,9 @@
       "@Bean",
       "@Component",
       "@Configuration",
-      "@Autowired"
+      "@Autowired",
+      "Desambiguación de bean",
+      "Significados de bean"
     ]
   },
   {
@@ -1304,9 +1438,10 @@
       "spring-boot",
       "langchain4j",
       "kubernetes",
-      "dependency-injection"
+      "dependency-injection",
+      "cdi"
     ],
-    "revisado": "2026-11-27",
+    "revisado": "2026-12-03",
     "alias": [
       "@QuarkusTest",
       "MicroProfile",
@@ -1334,7 +1469,8 @@
     "relacionados": [
       "spring-data-jpa",
       "hibernate",
-      "jdbc"
+      "jdbc",
+      "javabeans"
     ]
   },
   {
@@ -1371,7 +1507,11 @@
     "area": "backend",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 1
+    "prioridad": 1,
+    "relacionados": [
+      "cdi",
+      "ejb"
+    ]
   },
   {
     "id": "build-dependency-management",
@@ -6399,7 +6539,10 @@
     "area": "observability",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 2
+    "prioridad": 2,
+    "relacionados": [
+      "jmx"
+    ]
   },
   {
     "id": "distributed-tracing",
@@ -6441,7 +6584,10 @@
     "area": "observability",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 2
+    "prioridad": 2,
+    "relacionados": [
+      "jmx"
+    ]
   },
   {
     "id": "grafana",
@@ -6503,7 +6649,10 @@
     "area": "observability",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 2
+    "prioridad": 2,
+    "relacionados": [
+      "jmx"
+    ]
   },
   {
     "id": "load-testing",

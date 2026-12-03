@@ -1,10 +1,24 @@
 {
   "siglas": {
+    "EJB": { "en": "Enterprise JavaBeans", "es": "componentes de servidor del Java empresarial, con transacciones y seguridad del servidor de aplicaciones", "enlace": "ejb" },
+    "JMX": { "en": "Java Management Extensions", "es": "parte de Java para vigilar y administrar una JVM en marcha mediante MBeans", "enlace": "jmx" },
+    "EE": { "en": "Enterprise Edition", "es": "edición empresarial de Java (Java EE, hoy Jakarta EE)", "enlace": "jakarta-ee" },
+    "J2EE": { "en": "Java 2 Platform, Enterprise Edition", "es": "nombre antiguo (1999-2006) del Java empresarial, hoy Jakarta EE", "enlace": "jakarta-ee" },
+    "SE": { "en": "Standard Edition", "es": "edición estándar de Java: el lenguaje, la JVM y las librerías básicas del JDK" },
+    "JSF": { "en": "JavaServer Faces", "es": "marco de páginas web por componentes de Java EE, hoy Jakarta Faces" },
+    "JSP": { "en": "JavaServer Pages", "es": "páginas HTML con código Java incrustado que el servidor convierte en respuesta" },
+    "JSR": { "en": "Java Specification Request", "es": "propuesta formal de especificación del proceso de la comunidad Java (JCP)" },
+    "JMS": { "en": "Java Message Service", "es": "API estándar de Java para enviar y recibir mensajes por colas y temas" },
+    "RMI": { "en": "Remote Method Invocation", "es": "sistema de Java para llamar a métodos de objetos que están en otra JVM" },
+    "WAR": { "leer": "guor", "en": "Web Application Archive", "es": "fichero con una aplicación web de Java para desplegar en un servidor" },
+    "EAR": { "en": "Enterprise Application Archive", "es": "fichero que agrupa varios módulos (WAR, EJB) de una aplicación empresarial de Java" },
+    "XML": { "en": "Extensible Markup Language", "es": "formato de datos en texto con etiquetas, muy usado en configuración antigua de Java" },
+    "POJO": { "leer": "poyo", "en": "Plain Old Java Object", "es": "objeto Java normal, que no hereda de clases de ningún framework", "enlace": "pojo" },
     "IDE": { "en": "Integrated Development Environment", "es": "entorno de desarrollo: editor con compilador, depurador y ayudas (IntelliJ IDEA, Eclipse, VS Code)" },
     "CSV": { "en": "Comma-Separated Values", "es": "fichero de texto con una fila por línea y los valores separados por comas" },
     "BOM": { "leer": "bom", "en": "Bill of Materials", "es": "lista de versiones de librerías que encajan entre sí; se importa para no fijar cada versión a mano" },
     "ZIP": { "leer": "zip", "en": "ZIP", "es": "formato de fichero comprimido que agrupa varios ficheros en uno" },
-    "CDI": { "en": "Contexts and Dependency Injection", "es": "estándar de Java para la inyección de dependencias y el ciclo de vida de los objetos" },
+    "CDI": { "en": "Contexts and Dependency Injection", "es": "estándar de Java para la inyección de dependencias y el ciclo de vida de los objetos", "enlace": "cdi" },
     "PR": { "en": "Pull Request", "es": "propuesta de fusionar una rama en otra, con revisión antes de aceptarla", "enlace": "git" },
     "IP": { "en": "Internet Protocol", "es": "protocolo de red; una dirección IP identifica a un equipo en la red" },
     "GPG": { "en": "GNU Privacy Guard", "es": "programa libre para cifrar y firmar con claves públicas" },
@@ -273,6 +287,66 @@
         { "titulo": "Thinking, Fast and Slow (Daniel Kahneman, 2011)", "url": "https://en.wikipedia.org/wiki/Thinking,_Fast_and_Slow" },
         { "titulo": "Reasoning models (documentación de OpenAI)", "url": "https://developers.openai.com/api/docs/guides/reasoning" },
         { "titulo": "Building with extended thinking (documentación de Anthropic)", "url": "https://platform.claude.com/docs/en/build-with-claude/extended-thinking" }
+      ]
+    },
+    {
+      "id": "bean",
+      "termino": "Bean",
+      "en": "Bean",
+      "definicion": "Palabra del mundo Java con seis significados (juego de palabras: Java es café, los beans son sus granos). 1) JavaBean: convención de Java SE para escribir clases con constructor vacío y propiedades get/set; nadie gestiona el objeto. 2) Spring bean: objeto que crea, conecta y destruye el contenedor de Spring. 3) Bean de CDI: lo mismo en el estándar de Jakarta EE (Quarkus, WildFly…). 4) Enterprise JavaBean (EJB): componente de servidor con transacciones, seguridad y mensajería del servidor de aplicaciones. 5) MBean: objeto que se vigila y administra desde fuera de la JVM con JMX. 6) Managed beans de JSF y Jakarta Managed Beans: modelos antiguos, retirados en favor de CDI. Si se habla de Spring o Quarkus, «bean» es un objeto gestionado por el contenedor (2 o 3).",
+      "tema": "spring-core",
+      "relacionados": [
+        "javabeans",
+        "cdi",
+        "ejb",
+        "jmx"
+      ],
+      "fuentes": [
+        {
+          "titulo": "Introduction to the Spring IoC Container and Beans (Spring Framework)",
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html"
+        },
+        {
+          "titulo": "Package java.beans (Java SE 25)",
+          "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/beans/package-summary.html"
+        }
+      ]
+    },
+    {
+      "id": "jakarta-ee",
+      "termino": "Jakarta EE",
+      "en": "Jakarta Enterprise Edition",
+      "definicion": "Conjunto de especificaciones estándar para aplicaciones Java de empresa: CDI, Servlet, REST, persistencia (JPA), transacciones, mensajería, Enterprise Beans… Se llamó J2EE (1999-2006) y Java EE hasta que Oracle lo cedió a la Fundación Eclipse en 2017; desde Jakarta EE 9 sus paquetes empiezan por jakarta.* en vez de javax.*. Cada especificación es un documento con interfaces; la ejecutan implementaciones como WildFly, GlassFish, Open Liberty o, en parte, Quarkus. Tiene tres perfiles: la plataforma completa, el perfil web y el perfil núcleo (Core Profile), pensado para microservicios.",
+      "tema": "cdi",
+      "relacionados": [
+        "ejb",
+        "quarkus",
+        "servlet-api",
+        "jpa"
+      ],
+      "fuentes": [
+        {
+          "titulo": "Jakarta EE Specifications",
+          "url": "https://jakarta.ee/specifications/"
+        }
+      ]
+    },
+    {
+      "id": "pojo",
+      "termino": "POJO",
+      "en": "Plain Old Java Object",
+      "definicion": "Objeto Java «normal»: una clase que no hereda de clases ni implementa interfaces de ningún framework, y que se puede crear con new y probar sin contenedor. El término se acuñó en 2000 como reacción a los EJB de entonces. Un JavaBean es un POJO que además sigue una convención de nombres; un Spring bean o un bean de CDI suelen ser POJO que el contenedor gestiona.",
+      "tema": "javabeans",
+      "relacionados": [
+        "ejb",
+        "spring-core",
+        "cdi"
+      ],
+      "fuentes": [
+        {
+          "titulo": "POJO (Martin Fowler)",
+          "url": "https://martinfowler.com/bliki/POJO.html"
+        }
       ]
     }
   ]

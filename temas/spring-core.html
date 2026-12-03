@@ -52,7 +52,8 @@
       <ul>
         <li><strong>Bean:</strong> un objeto Java normal cuyo ciclo de vida (crearlo, configurarlo, destruirlo) controla
           Spring. Un <code>GamesController</code> o un <code>DataSource</code> son beans; un <code>Pedido</code> que
-          creas en un método, no.</li>
+          creas en un método, no. Ojo: en Java «bean» tiene otros cinco significados (JavaBean, bean de CDI, EJB,
+          MBean…); están en <a href="#bean-desambiguacion">¿Bean es de Java o de Spring?</a>.</li>
         <li><strong>Inversión de control (IoC):</strong> el <em>framework</em> llama a tu código y decide cuándo crear tus
           objetos, en vez de hacerlo tú. La <a href="../tema.html?id=dependency-injection">inyección de dependencias</a>
           (DI) es su forma más común: cada objeto recibe ya hechas las piezas que usa.</li>
@@ -64,6 +65,45 @@
           beans y añade servicios como eventos, ficheros de mensajes y perfiles (más en
           <a href="../tema.html?id=spring-context">Spring Context</a>).</li>
       </ul>
+
+      <h2 id="bean-desambiguacion">¿Bean es de Java o de Spring?</h2>
+      <p>De los dos, y de más sitios. «Bean» es una palabra del mundo Java con <strong>seis significados</strong>, y
+        Spring la tomó prestada. El nombre es un juego de palabras: <em>Java</em> es café, y los <em>beans</em> son los
+        granos, las piezas pequeñas con las que se hace.</p>
+      <div class="table-wrap">
+        <table>
+        <thead><tr><th>Significado</th><th>De dónde es</th><th>Qué es</th></tr></thead>
+        <tbody>
+          <tr><td><a href="javabeans.html">JavaBean</a></td><td>Java SE (<code>java.beans</code>, 1997)</td>
+            <td>Una <strong>convención para escribir clases</strong>: constructor público vacío, propiedades con
+              <code>getX</code>/<code>setX</code>, <code>Serializable</code>. Nadie gestiona el objeto; lo creas tú.</td></tr>
+          <tr><td>Spring bean (esta ficha)</td><td>Spring Framework (2003)</td>
+            <td>Un objeto que crea, conecta y destruye el <strong>contenedor de Spring</strong>. No es un estándar.</td></tr>
+          <tr><td><a href="cdi.html">Bean de CDI</a></td><td>Jakarta EE (2009): Quarkus, WildFly, GlassFish…</td>
+            <td>Lo mismo, pero gestionado por un contenedor del <strong>estándar CDI</strong>, con anotaciones como
+              <code>@ApplicationScoped</code> e <code>@Inject</code>.</td></tr>
+          <tr><td><a href="ejb.html">Enterprise JavaBean (EJB)</a></td><td>Java EE / Jakarta EE (1998)</td>
+            <td>Un <strong>componente de servidor</strong> al que el servidor de aplicaciones da transacciones, seguridad,
+              acceso remoto y mensajería. Hoy, casi siempre sustituido por CDI.</td></tr>
+          <tr><td><a href="jmx.html">MBean</a></td><td>Java SE (JMX, 2004)</td>
+            <td>Un objeto que se puede <strong>vigilar y administrar desde fuera de la JVM</strong> (memoria, hilos,
+              operaciones) con consolas como JConsole.</td></tr>
+          <tr><td><a href="cdi.html#antes"><em>Managed beans</em></a></td><td>JSF y Jakarta Managed Beans (históricos)</td>
+            <td>Objetos gestionados de las páginas JSF y una especificación mínima de «objeto gestionado». Los dos se
+              retiraron en favor de CDI.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p><strong>Cómo saber cuál es:</strong> si se habla de Spring o de Quarkus, «bean» es el segundo o el tercero: un
+        objeto que gestiona el contenedor. Si se habla de Java «a secas» (propiedades, <em>getters</em> y
+        <em>setters</em>), es la convención JavaBeans. En un servidor de aplicaciones antiguo, probablemente un EJB; en
+        monitorización, un MBean.</p>
+      <p><strong>Por qué Spring usa esa palabra:</strong> nació en 2003 como alternativa ligera a los EJB, y al principio
+        sus objetos solían ser JavaBeans: Spring los creaba con el constructor vacío y les rellenaba las propiedades con
+        los <em>setters</em>, a partir de un XML. Hoy un Spring bean no tiene que cumplir esas reglas: puede ser un
+        <code>record</code>, no tener <em>setters</em> y recibirlo todo por constructor. <strong>Lo único que lo convierte
+        en bean es que lo gestione el contenedor.</strong> El resumen también está en el
+        <a href="../glosario.html#bean">glosario</a>.</p>
 
       <h2 id="registrar">Cómo se declara un bean</h2>
       <ul>
@@ -165,6 +205,18 @@ class ConfiguracionGeneral {
           AOT de Spring y las imágenes nativas de GraalVM, que adelantan ese trabajo a la construcción.</li>
       </ol>
 
+      <h2 id="quarkus">¿Y en Quarkus o Jakarta EE?</h2>
+      <p>Allí también hay beans, pero los gestiona un contenedor del estándar <a href="cdi.html">CDI</a>, no el de
+        Spring. Las ideas son las mismas con otras anotaciones: <code>@ApplicationScoped</code> en lugar de
+        <code>@Component</code>, <code>@Inject</code> en lugar de <code>@Autowired</code> y <code>@Produces</code> en lugar
+        de <code>@Bean</code> (la tabla completa de equivalencias está en la ficha de CDI). De hecho, Spring acepta
+        <code>@Inject</code> y <code>@Named</code> si se añade su dependencia.</p>
+      <p>La gran diferencia en <a href="quarkus.html">Quarkus</a> es <strong>cuándo</strong>: Spring hace el escaneo, la
+        lectura de anotaciones y el montaje de los beans <strong>al arrancar</strong>; Quarkus lo hace <strong>al
+        compilar</strong> y genera el código que crea los beans, así que al arrancar solo lo ejecuta. Por eso arranca en
+        milisegundos y gasta menos memoria. Spring puede acercarse con su motor AOT, que también adelanta trabajo a la
+        construcción.</p>
+
       <h2 id="caso-real">Caso real: Kopi Chess</h2>
       <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> usa Spring Boot
         4, pero con una regla de arquitectura (ADR-002, «casos de uso sin Spring») que hace muy visible cómo se montan los
@@ -238,6 +290,7 @@ class ConfiguracionGeneral {
         <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html" target="_blank" rel="noopener">Customizing the Nature of a Bean</a> (Spring Framework: ciclo de vida y <code>SmartLifecycle</code>, consultada el 03/12/2026).</li>
         <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html" target="_blank" rel="noopener">Classpath Scanning and Managed Components</a> (Spring Framework: <code>@Component</code> y escaneo, consultada el 03/12/2026).</li>
         <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/java/configuration-annotation.html" target="_blank" rel="noopener">Using the @Configuration annotation</a> (Spring Framework: <code>proxyBeanMethods</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/standard-annotations.html" target="_blank" rel="noopener">Using JSR 330 Standard Annotations</a> (Spring Framework: <code>@Inject</code> y <code>@Named</code>, consultada el 03/12/2026).</li>
         <li><a href="https://docs.spring.io/spring-boot/reference/using/spring-beans-and-dependency-injection.html" target="_blank" rel="noopener">Spring Beans and Dependency Injection</a> (Spring Boot, consultada el 03/12/2026).</li>
         <li><a href="https://docs.spring.io/spring-boot/reference/using/auto-configuration.html" target="_blank" rel="noopener">Auto-configuration</a> (Spring Boot, consultada el 03/12/2026).</li>
         <li><a href="https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes" target="_blank" rel="noopener">Spring Framework 7.0 Release Notes</a> (<code>BeanRegistrar</code>, consultada el 03/12/2026).</li>

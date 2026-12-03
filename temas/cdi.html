@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CDI (Contexts and Dependency Injection) — Tech Spider</title>
+<meta name="description" content="Qué es CDI, el estándar de inyección de dependencias de Jakarta EE: beans, ámbitos, productores, cualificadores, interceptores, eventos, CDI Lite, Quarkus (ArC) y equivalencias con Spring.">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/cdi.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="cdi">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p><strong>CDI</strong> (Jakarta Contexts and Dependency Injection) es el <strong>estándar de Java empresarial para
+        lo mismo que hace el contenedor de Spring</strong>: crear los objetos de la aplicación, pasarles sus dependencias
+        (<a href="../tema.html?id=dependency-injection">inyección de dependencias</a>), decidir cuánto vive cada uno y
+        destruirlos al terminar. Cada objeto que gestiona se llama <strong>bean</strong>, igual que en Spring, aunque es
+        otro contenedor y otras anotaciones.</p>
+      <p>Es una especificación de <a class="concepto" data-concepto="jakarta-ee">Jakarta EE</a>: un documento con reglas y
+        unas interfaces, no un programa. Lo que se ejecuta es una <strong>implementación</strong>:</p>
+      <ul>
+        <li><strong>Weld</strong>, la implementación de referencia, dentro de los servidores de aplicaciones WildFly,
+          GlassFish y Open Liberty (y usable en Tomcat, Jetty o un programa Java normal).</li>
+        <li><strong>ArC</strong>, la de <a href="quarkus.html">Quarkus</a>, que resuelve casi todo al compilar.</li>
+        <li><strong>OpenWebBeans</strong>, de Apache.</li>
+      </ul>
+      <p>Nació en 2009 con Java EE 6 para unificar varios modelos de componentes anteriores (ver
+        <a href="#antes">Antes de CDI</a>). La versión 4.1 es la de Jakarta EE 11 (2025), y la 5.0, la de Jakarta EE 12, se
+        aprobó en septiembre de 2026 y ya tiene implementación (Weld 7).</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>Bean de CDI:</strong> un objeto que crea y gestiona el contenedor de CDI. No tiene que seguir la
+          convención <a href="javabeans.html">JavaBeans</a>; el nombre es herencia histórica.</li>
+        <li><strong>Contexto o ámbito</strong> (<em>scope</em>): cuánto vive una instancia y quién la comparte (toda la
+          aplicación, una petición HTTP, una sesión de usuario…).</li>
+        <li><strong>Punto de inyección:</strong> el sitio donde se pide una dependencia: un parámetro del constructor, un
+          campo o un método marcado con <code>@Inject</code>.</li>
+        <li><strong>Cualificador</strong> (<em>qualifier</em>): una anotación propia que distingue dos beans del mismo tipo
+          (<code>@Urgente Notificador</code> frente a <code>@Normal Notificador</code>).</li>
+        <li><strong><em>Proxy</em> cliente:</strong> un objeto intermediario que el contenedor inyecta en lugar del bean
+          real y que, en cada llamada, busca la instancia que toca en ese momento (la de esta petición, la de esta
+          sesión).</li>
+      </ul>
+
+      <h2 id="inject">La base común: <code>@Inject</code></h2>
+      <p>Las anotaciones más básicas no son de CDI sino de una especificación más pequeña, <strong>Jakarta Dependency
+        Injection</strong> (antes JSR 330, de 2009), pensada para que distintos contenedores hablen igual:
+        <code>@Inject</code>, <code>@Named</code>, <code>@Qualifier</code>, <code>@Singleton</code> y la interfaz
+        <code>Provider</code>, en el paquete <code>jakarta.inject</code>. CDI las usa, Google Guice también y
+        <strong>Spring las acepta</strong> en lugar de las suyas si se añade la dependencia
+        <code>jakarta.inject:jakarta.inject-api</code>.</p>
+
+      <h2 id="declarar">Cómo se declara un bean</h2>
+      <ul>
+        <li><strong>Con una anotación de ámbito en la clase</strong> (las llamadas <em>bean defining annotations</em>):
+          <code>@ApplicationScoped</code>, <code>@RequestScoped</code>, <code>@Dependent</code>… En el modo de
+          descubrimiento <code>annotated</code>, el predeterminado desde CDI 4.0, <strong>solo las clases con una de esas
+          anotaciones son beans</strong>. El fichero <code>META-INF/beans.xml</code> puede cambiar el modo
+          (<code>all</code> o <code>none</code>).</li>
+        <li><strong>Con un productor:</strong> un método o campo anotado con <code>@Produces</code> devuelve el objeto, que
+          el contenedor trata como bean. Es el equivalente del <code>@Bean</code> de Spring, para clases que no son tuyas o
+          que quieres crear con código. Un método con un parámetro <code>@Disposes</code> lo cierra al final.</li>
+      </ul>
+      <pre><code>@ApplicationScoped
+public class AltaDeClientes {
+    private final ClientesRepository clientes;
+
+    @Inject          // CDI estándar lo exige en un constructor con parámetros; Quarkus, no si es el único
+    public AltaDeClientes(ClientesRepository clientes) {
+        this.clientes = clientes;
+    }
+}
+
+@ApplicationScoped
+public class Recursos {
+    @Produces
+    @ApplicationScoped
+    Clock reloj() { return Clock.systemUTC(); }   // una clase del JDK, convertida en bean
+}</code></pre>
+
+      <h2 id="ambitos">Ámbitos</h2>
+      <ul>
+        <li><strong>Ámbitos «normales»</strong>: <code>@ApplicationScoped</code> (una instancia para toda la aplicación),
+          <code>@RequestScoped</code> (una por petición), <code>@SessionScoped</code> (una por sesión de usuario) y
+          <code>@ConversationScoped</code> (una por «conversación», varias peticiones seguidas). Se inyectan a través de un
+          <em>proxy</em> cliente, así que la instancia real <strong>se crea la primera vez que se usa</strong> y un bean de
+          aplicación puede recibir sin problema uno de petición.</li>
+        <li><strong>Pseudoámbitos</strong>, sin <em>proxy</em>: <code>@Dependent</code>, el <strong>predeterminado</strong>
+          cuando no se indica otro, crea una instancia nueva por cada punto de inyección, que vive y muere con el bean que
+          la recibió; <code>@Singleton</code> (el de <code>jakarta.inject</code>) es una instancia única, como
+          <code>@ApplicationScoped</code> pero inyectada directamente.</li>
+      </ul>
+      <p>Diferencia práctica con Spring: allí un <em>singleton</em> se crea al arrancar y se inyecta tal cual; en CDI un
+        <code>@ApplicationScoped</code> se crea tarde y llega siempre envuelto en un <em>proxy</em>, por eso su clase no
+        puede ser <code>final</code>.</p>
+
+      <h2 id="resolucion">Cómo se elige qué inyectar</h2>
+      <p>CDI resuelve por <strong>tipo y cualificadores</strong> y lo comprueba al desplegar: si no hay ningún candidato o
+        hay más de uno, la aplicación no arranca. Las herramientas para decidir son:</p>
+      <ul>
+        <li><strong>Cualificadores</strong>: anotaciones propias marcadas con <code>@Qualifier</code>, o
+          <code>@Named("…")</code>. Un bean sin cualificador lleva <code>@Default</code>.</li>
+        <li><strong>Alternativas</strong>: <code>@Alternative</code> con <code>@Priority</code> sustituye al bean normal
+          en toda la aplicación (útil, por ejemplo, para un doble en pruebas).</li>
+        <li><strong>Búsqueda por programa</strong>: inyectar <code>Instance&lt;T&gt;</code> para elegir en tiempo de
+          ejecución, o recorrer todos los beans de un tipo.</li>
+      </ul>
+
+      <h2 id="mas">Interceptores, decoradores y eventos</h2>
+      <ul>
+        <li><strong>Interceptores:</strong> código que se ejecuta alrededor de los métodos de un bean, enlazado con una
+          anotación propia (<code>@InterceptorBinding</code>). La clase del interceptor lleva <code>@Interceptor</code> y
+          su método <code>@AroundInvoke</code>. Así funciona el <code>@Transactional</code> de Jakarta Transactions: abre
+          y cierra la transacción alrededor del método.</li>
+        <li><strong>Decoradores</strong> (<code>@Decorator</code>): un bean que envuelve a otro que implementa la misma
+          interfaz, para añadirle comportamiento de negocio (el <a href="../tema.html?id=decorator-pattern">patrón
+          decorador</a>, hecho por el contenedor).</li>
+        <li><strong>Eventos:</strong> un bean lanza un objeto con <code>Event&lt;T&gt;.fire(…)</code> y cualquier método
+          con un parámetro <code>@Observes T</code> lo recibe, sin que ninguno conozca al otro
+          (<code>fireAsync</code> y <code>@ObservesAsync</code> para hacerlo en otro hilo).</li>
+      </ul>
+
+      <h2 id="lite-full">CDI Lite y CDI Full</h2>
+      <p>Desde CDI 4.0 la especificación se divide en dos:</p>
+      <ul>
+        <li><strong>CDI Lite:</strong> el subconjunto que se puede resolver <strong>al compilar</strong>: ámbitos de
+          aplicación, petición, <code>@Dependent</code> y <code>@Singleton</code>, productores, cualificadores,
+          alternativas, interceptores, eventos y extensiones de compilación. Pensado para Quarkus, para imágenes nativas y
+          para el «perfil núcleo» (<em>Core Profile</em>) de Jakarta EE, el de los microservicios.</li>
+        <li><strong>CDI Full:</strong> todo lo de Lite más lo que necesita un contenedor completo al ejecutar: decoradores,
+          sesión y conversación, extensiones portables que cambian beans al arrancar, la API completa del
+          <code>BeanManager</code>… Es lo que implementan los servidores de aplicaciones con Weld.</li>
+      </ul>
+
+      <h2 id="quarkus">CDI en Quarkus (ArC)</h2>
+      <p>ArC implementa CDI Lite (y pasa sus pruebas de compatibilidad), más algunas piezas de Full como los decoradores;
+        no admite <code>@ConversationScoped</code>. Su diferencia está en <strong>cuándo</strong> trabaja:</p>
+      <ul>
+        <li><strong>Al compilar</strong> indexa las clases con <strong>Jandex</strong> (un índice de anotaciones, en
+          <code>META-INF/jandex.idx</code>), decide qué beans hay, resuelve cada inyección y <strong>genera el código Java
+          que los crea</strong>. Al arrancar no escanea el classpath ni lee anotaciones por reflexión: solo ejecuta ese
+          código.</li>
+        <li><strong>Quita los beans que nadie usa</strong> durante la compilación, para arrancar antes y gastar menos
+          memoria.</li>
+        <li><strong>Desaconseja inyectar en campos <code>private</code>:</strong> para escribir en ellos necesitaría
+          reflexión. Mejor campos de visibilidad de paquete o el constructor.</li>
+        <li>Añade extras propios como <code>@DefaultBean</code> (un bean que solo se usa si nadie declara otro del mismo
+          tipo, muy usado por las extensiones).</li>
+      </ul>
+      <p>La frase de Spring Boot, adaptada a Quarkus, sería: «Quarkus, <strong>al compilar</strong>, indexa las clases,
+        resuelve los beans y genera el código que los conecta; al arrancar solo lo ejecuta».</p>
+
+      <h2 id="spring">Equivalencias con Spring</h2>
+      <div class="table-wrap">
+        <table>
+        <thead><tr><th>Spring</th><th>CDI</th><th>Matiz</th></tr></thead>
+        <tbody>
+          <tr><td><code>@Component</code>, <code>@Service</code></td><td><code>@ApplicationScoped</code> o <code>@Singleton</code></td><td>en CDI se crea al primer uso y con <em>proxy</em></td></tr>
+          <tr><td><code>@Autowired</code></td><td><code>@Inject</code></td><td>Spring también acepta <code>@Inject</code></td></tr>
+          <tr><td><code>@Bean</code></td><td><code>@Produces</code></td><td>la limpieza, con <code>@Disposes</code></td></tr>
+          <tr><td><code>@Qualifier("x")</code></td><td><code>@Named("x")</code> o un cualificador propio</td><td>CDI prefiere anotaciones con tipo a textos</td></tr>
+          <tr><td><code>@Primary</code></td><td><code>@Alternative</code> + <code>@Priority</code></td><td>en Quarkus, también <code>@DefaultBean</code> para lo contrario</td></tr>
+          <tr><td><code>@Scope("prototype")</code></td><td><code>@Dependent</code></td><td>en CDI es el ámbito por defecto</td></tr>
+          <tr><td><code>@EventListener</code></td><td><code>@Observes</code></td><td>se lanza con <code>Event&lt;T&gt;</code></td></tr>
+          <tr><td>Aspectos (AOP)</td><td>Interceptores</td><td>enlazados con anotaciones propias</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2 id="antes">Antes de CDI</h2>
+      <p>CDI unificó tres modelos que convivían en el Java empresarial, todos con «bean» en el nombre:</p>
+      <ul>
+        <li><strong><a href="ejb.html">Enterprise JavaBeans</a> (EJB):</strong> componentes de servidor con transacciones
+          y seguridad. Siguen existiendo, pero lo nuevo se escribe con CDI.</li>
+        <li><strong><em>Managed beans</em> de JSF</strong> (<code>@ManagedBean</code>): los objetos que usaban las páginas
+          de JavaServer Faces. Se marcaron como obsoletos en favor de CDI (<code>@Named</code> + un ámbito) y Jakarta
+          Faces 4.0 los eliminó.</li>
+        <li><strong>Jakarta Managed Beans:</strong> una especificación mínima de «objeto gestionado» que servía de base
+          común. Jakarta EE 11 la retiró, porque CDI ya cubría su papel.</li>
+      </ul>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> usa Spring, no
+        CDI, pero su núcleo no depende de ninguno (ADR-002): los casos de uso son clases planas que se registran como beans
+        en una clase de configuración. Por eso pasarlo a CDI solo cambiaría esa clase. Así se vería un trozo de
+        <code>UseCaseConfiguration</code> escrito con productores:</p>
+      <pre><code>@ApplicationScoped
+class UseCaseConfiguration {
+
+    @Produces @Singleton
+    Clock clock() {
+        return Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000));
+    }
+
+    @Produces @Singleton
+    CreateGameUseCase createGame(GameRepository games, BotPlayer bot, IdGenerator ids, Clock clock) {
+        return new CreateGame(games, bot, ids, clock);   // los parámetros se inyectan igual que en @Bean
+    }
+}</code></pre>
+      <p>Las clases de dominio y aplicación no tendrían que tocarse: esa es la ventaja de mantener el
+        <em>framework</em> fuera del núcleo.</p>
+
+      <h2 id="otros-significados">Otros significados de «bean»</h2>
+      <p>Un bean de CDI no es un JavaBean, ni un Spring bean, ni un EJB, ni un MBean de JMX. La tabla completa está en la
+        ficha de <a href="spring-core.html#bean-desambiguacion">Spring Core</a> y en el
+        <a href="../glosario.html#bean">glosario</a>.</p>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Olvidar la anotación de ámbito:</strong> en modo <code>annotated</code> la clase no es un bean y la
+          inyección falla al desplegar («unsatisfied dependency»).</li>
+        <li><strong>Confundir <code>jakarta.inject.Singleton</code> con <code>jakarta.ejb.Singleton</code>:</strong> el
+          segundo es un EJB; Quarkus, que no admite EJB, lo ignora por completo.</li>
+        <li><strong>Hacer <code>final</code> una clase <code>@ApplicationScoped</code></strong> o quitarle el constructor
+          sin parámetros: el contenedor no puede crear su <em>proxy</em> (Quarkus lo corrige solo en muchos casos; un
+          servidor con Weld, no).</li>
+        <li><strong>Guardar datos de una petición en un bean de aplicación:</strong> lo comparten todos los hilos. Usa
+          <code>@RequestScoped</code> para eso.</li>
+        <li><strong>Esperar que <code>@ApplicationScoped</code> se cree al arrancar:</strong> se crea al primer uso. Si
+          necesitas trabajo al inicio, observa el evento de arranque (en Quarkus, <code>StartupEvent</code> o
+          <code>@Startup</code>).</li>
+        <li><strong>Mezclar <code>javax.*</code> y <code>jakarta.*</code>:</strong> Jakarta EE 9 renombró todos los
+          paquetes; una librería antigua con <code>javax.inject</code> no se entiende con un contenedor nuevo.</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="cdi"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://jakarta.ee/specifications/cdi/4.1/" target="_blank" rel="noopener">Jakarta Contexts and Dependency Injection 4.1</a> (Jakarta EE 11, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/specifications/cdi/4.1/jakarta-cdi-spec-4.1" target="_blank" rel="noopener">Especificación CDI 4.1</a> (CDI Lite y Full, descubrimiento de beans, ámbitos, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/specifications/cdi/5.0/" target="_blank" rel="noopener">Jakarta Contexts and Dependency Injection 5.0</a> (Jakarta EE 12, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/specifications/dependency-injection/" target="_blank" rel="noopener">Jakarta Dependency Injection</a> (<code>jakarta.inject</code>, antes JSR 330, consultada el 03/12/2026).</li>
+        <li><a href="https://weld.cdi-spec.org/" target="_blank" rel="noopener">Weld</a> (implementación de referencia de CDI, consultada el 03/12/2026).</li>
+        <li><a href="https://quarkus.io/guides/cdi" target="_blank" rel="noopener">Introduction to Contexts and Dependency Injection</a> (Quarkus, consultada el 03/12/2026).</li>
+        <li><a href="https://quarkus.io/guides/cdi-reference" target="_blank" rel="noopener">Contexts and Dependency Injection</a> (Quarkus: ArC, CDI Lite, Jandex, beans sin usar y miembros privados, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/standard-annotations.html" target="_blank" rel="noopener">Using JSR 330 Standard Annotations</a> (Spring Framework, consultada el 03/12/2026).</li>
+        <li><a href="https://jakarta.ee/specifications/platform/11/" target="_blank" rel="noopener">Jakarta EE Platform 11</a> (retirada de Managed Beans, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>
