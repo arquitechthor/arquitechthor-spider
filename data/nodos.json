@@ -107,6 +107,69 @@
     ]
   },
   {
+    "id": "classpath",
+    "nombre": "Classpath & Class Loading",
+    "nombreEs": "Classpath y carga de clases",
+    "tipo": "tema",
+    "padre": "java",
+    "area": "fundamentals",
+    "frase": "Dónde busca la JVM el código compilado y los recursos, y cómo los sube a memoria.",
+    "estado": "publicado",
+    "evaluable": true,
+    "prioridad": 1,
+    "relacionados": [
+      "reflection",
+      "jvm-memory",
+      "maven",
+      "spring-boot",
+      "spring-core"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "Classpath",
+      "Class path",
+      "CLASSPATH",
+      "-cp",
+      "ClassLoader",
+      "Cargador de clases",
+      "Class loader",
+      "ClassNotFoundException",
+      "NoClassDefFoundError",
+      "Fat jar",
+      "BOOT-INF"
+    ]
+  },
+  {
+    "id": "reflection",
+    "nombre": "Reflection & Annotations",
+    "nombreEs": "Reflexión y anotaciones",
+    "tipo": "tema",
+    "padre": "java",
+    "area": "fundamentals",
+    "frase": "Un programa que examina sus propias clases mientras corre y lee las etiquetas con @.",
+    "estado": "publicado",
+    "evaluable": true,
+    "prioridad": 1,
+    "relacionados": [
+      "classpath",
+      "spring-core",
+      "modern-java",
+      "dependency-injection"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "Reflexión",
+      "Reflection",
+      "Reflection API",
+      "java.lang.reflect",
+      "Anotaciones",
+      "Annotations",
+      "@Retention",
+      "Method.invoke",
+      "setAccessible"
+    ]
+  },
+  {
     "id": "jvm-memory",
     "nombre": "JVM & Memory Management",
     "tipo": "tema",
@@ -114,7 +177,10 @@
     "area": "fundamentals",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 1
+    "prioridad": 1,
+    "relacionados": [
+      "classpath"
+    ]
   },
   {
     "id": "garbage-collection",
@@ -144,7 +210,8 @@
       "concurrency",
       "functional-programming",
       "oop",
-      "solid"
+      "solid",
+      "reflection"
     ],
     "alias": [
       "Java moderno",
@@ -1049,7 +1116,8 @@
       "hexagonal-architecture",
       "clean-architecture",
       "solid",
-      "quarkus"
+      "quarkus",
+      "reflection"
     ]
   },
   {
@@ -1078,11 +1146,30 @@
     "tipo": "tema",
     "padre": "spring-framework",
     "area": "backend",
-    "estado": "pendiente",
+    "frase": "El contenedor que crea, conecta y gestiona los objetos de la aplicación por ti.",
+    "estado": "publicado",
     "evaluable": true,
     "prioridad": 1,
     "relacionados": [
-      "dependency-injection"
+      "dependency-injection",
+      "reflection",
+      "spring-boot",
+      "spring-context",
+      "classpath"
+    ],
+    "revisado": "2026-12-03",
+    "alias": [
+      "Beans",
+      "Bean",
+      "Spring Beans",
+      "Contenedor IoC",
+      "IoC container",
+      "Inversión de control",
+      "ApplicationContext",
+      "@Bean",
+      "@Component",
+      "@Configuration",
+      "@Autowired"
     ]
   },
   {
@@ -1093,7 +1180,10 @@
     "area": "backend",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 1
+    "prioridad": 1,
+    "relacionados": [
+      "spring-core"
+    ]
   },
   {
     "id": "spring-boot",
@@ -1106,7 +1196,9 @@
     "prioridad": 1,
     "volatil": true,
     "relacionados": [
-      "quarkus"
+      "quarkus",
+      "classpath",
+      "spring-core"
     ]
   },
   {
@@ -1298,7 +1390,10 @@
     "area": "backend",
     "estado": "pendiente",
     "evaluable": true,
-    "prioridad": 2
+    "prioridad": 2,
+    "relacionados": [
+      "classpath"
+    ]
   },
   {
     "id": "gradle",

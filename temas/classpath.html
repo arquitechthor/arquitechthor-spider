@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classpath y carga de clases — Tech Spider</title>
+<meta name="description" content="Qué es el classpath de Java, cómo cargan las clases los cargadores de la JVM y cómo lo usa Spring Boot para arrancar, escanear componentes y autoconfigurarse.">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/classpath.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="classpath">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p>Cuando compilas Java, cada clase acaba en un fichero <code>.class</code> con su <em>bytecode</em> (las instrucciones
+        que entiende la JVM). El <strong>classpath</strong> es la <strong>lista de sitios donde la JVM busca esos ficheros
+        <code>.class</code> y los recursos</strong> (ficheros de configuración, plantillas, textos traducidos) cuando el
+        programa los necesita. Cada entrada de la lista es una carpeta o un fichero JAR.</p>
+      <p>La <strong>carga de clases</strong> es lo que ocurre después: la primera vez que el programa usa una clase, un
+        <strong>cargador de clases</strong> (<em>class loader</em>) la busca en el classpath, lee sus bytes, la comprueba y
+        la deja lista en memoria. Si no la encuentra, el programa falla en ese momento, no al compilar.</p>
+      <p>Entender el classpath explica media frase de Spring Boot: «arranca, <strong>escanea el classpath</strong>, lee
+        anotaciones por reflexión y monta los beans». Las otras dos piezas están en <a href="reflection.html">Reflexión y
+        anotaciones</a> y en <a href="spring-core.html">Spring Core</a>.</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>Bytecode y fichero <code>.class</code>:</strong> el resultado de compilar una clase de Java. No es código
+          máquina: lo ejecuta la JVM en cualquier sistema operativo.</li>
+        <li><strong>JAR:</strong> un fichero ZIP con clases compiladas y recursos, más un fichero de descripción
+          (<code>META-INF/MANIFEST.MF</code>). Las librerías que usas (Spring, Jackson, el driver de PostgreSQL…) llegan
+          como JAR.</li>
+        <li><strong>Paquete:</strong> el nombre «con puntos» que agrupa clases (<code>com.ejemplo.pedidos</code>). En el
+          classpath se convierte en carpetas: la clase <code>com.ejemplo.pedidos.Pedido</code> se busca como
+          <code>com/ejemplo/pedidos/Pedido.class</code> dentro de cada entrada.</li>
+        <li><strong>Recurso:</strong> cualquier fichero que no es una clase pero viaja con ella en el classpath, como
+          <code>application.yml</code> o un CSV de datos.</li>
+        <li><strong>Dependencia:</strong> una librería que tu proyecto necesita. Herramientas como
+          <a href="../tema.html?id=maven">Maven</a> o Gradle la descargan y la añaden al classpath por ti.</li>
+      </ul>
+
+      <h2 id="como-se-define">Cómo se define el classpath</h2>
+      <ul>
+        <li><strong>Opción <code>-cp</code> (o <code>-classpath</code>) del comando <code>java</code>:</strong> una lista
+          separada por <code>;</code> en Windows y por <code>:</code> en Linux y macOS. Manda sobre la variable de
+          entorno.</li>
+        <li><strong>Variable de entorno <code>CLASSPATH</code>:</strong> la forma antigua. Hoy casi nunca se usa porque
+          afecta a todos los programas Java del equipo.</li>
+        <li><strong>Por defecto:</strong> si no se dice nada, el classpath es la carpeta actual.</li>
+        <li><strong>Con <code>java -jar app.jar</code>:</strong> el JAR es la única fuente de clases del usuario y
+          <strong>se ignora cualquier otro classpath</strong>, también <code>-cp</code>. Si el JAR necesita otras librerías,
+          las declara su manifiesto (entrada <code>Class-Path</code>) o, como en Spring Boot, las lleva dentro.</li>
+        <li><strong>Herramientas de construcción e IDE:</strong> Maven, Gradle o el entorno de desarrollo calculan el
+          classpath a partir de las dependencias declaradas: tus clases compiladas (<code>target/classes</code> en Maven)
+          más los JAR de cada dependencia. Por eso casi nunca lo escribes a mano.</li>
+      </ul>
+      <pre><code># Linux o macOS: mis clases y dos librerías
+java -cp target/classes:lib/jackson-databind.jar:lib/postgresql.jar com.ejemplo.App
+
+# Windows: el separador es ;
+java -cp "target\classes;lib\jackson-databind.jar;lib\postgresql.jar" com.ejemplo.App</code></pre>
+      <p>El <strong>orden importa</strong>: si dos entradas tienen una clase con el mismo nombre completo, gana la primera.
+        Es la causa de muchos errores raros cuando dos versiones de una librería acaban en el classpath a la vez.</p>
+
+      <h2 id="carga-de-clases">Cómo se cargan las clases</h2>
+      <p>La JVM no carga todas las clases al arrancar: carga cada una <strong>la primera vez que hace falta</strong> (carga
+        perezosa). De eso se encargan los cargadores de clases, que en Java moderno son tres de serie:</p>
+      <ol>
+        <li><strong>Cargador de arranque</strong> (<em>bootstrap</em>): lo lleva la propia JVM y carga el núcleo de Java
+          (<code>java.lang</code>, <code>java.util</code>…).</li>
+        <li><strong>Cargador de plataforma</strong> (<em>platform</em>): carga el resto de módulos del JDK, como
+          <code>java.sql</code>.</li>
+        <li><strong>Cargador del sistema o de la aplicación</strong> (<em>system</em> o <em>application</em>): el que lee
+          <strong>el classpath</strong>, es decir, tus clases y tus librerías.</li>
+      </ol>
+      <p>Funcionan por <strong>delegación</strong>: cuando a un cargador le piden una clase, primero mira si ya la cargó;
+        si no, pregunta a su padre, y solo si el padre no la encuentra la busca él. Así, nadie puede «colar» su propia
+        <code>java.lang.String</code> desde el classpath: siempre gana la del núcleo. Una clase queda identificada por su
+        nombre completo <strong>y</strong> por el cargador que la cargó; dos cargadores distintos pueden tener cada uno su
+        propia copia de la misma clase (así aíslan aplicaciones los servidores de aplicaciones).</p>
+      <p>Los dos errores típicos se parecen pero no son lo mismo:</p>
+      <ul>
+        <li><strong><code>ClassNotFoundException</code></strong> (excepción comprobada): el código pidió una clase
+          <strong>por su nombre en texto</strong> (<code>Class.forName("org.postgresql.Driver")</code>) y no está en el
+          classpath. Suele faltar una dependencia.</li>
+        <li><strong><code>NoClassDefFoundError</code></strong> (error): la clase <strong>sí estaba al compilar</strong>,
+          pero no aparece al ejecutar, o su inicialización falló antes. Suele ser un classpath distinto entre compilar y
+          ejecutar, o dos versiones de una librería que no encajan.</li>
+      </ul>
+
+      <h2 id="recursos">Recursos en el classpath</h2>
+      <p>El classpath no es solo para clases. Todo lo que pones en <code>src/main/resources</code> de un proyecto Maven
+        acaba junto a las clases compiladas, y se lee igual esté en una carpeta o dentro de un JAR:</p>
+      <pre><code>// Ruta relativa a la raíz del classpath, sin barra inicial
+try (InputStream in = Pedido.class.getClassLoader().getResourceAsStream("datos/paises.csv")) {
+    if (in == null) throw new IllegalStateException("Falta datos/paises.csv en el classpath");
+    // leer el fichero
+}</code></pre>
+      <p>Por eso no se deben leer recursos con <code>new File("src/main/resources/…")</code>: esa ruta existe en tu equipo,
+        pero no dentro del JAR que se despliega. Spring tiene su propio prefijo para lo mismo: <code>classpath:</code>
+        (por ejemplo, <code>classpath:templates/</code>), y <code>classpath*:</code> para buscar en <strong>todas</strong>
+        las entradas a la vez.</p>
+
+      <h2 id="module-path">Classpath y module path</h2>
+      <p>Desde Java 9 existe una alternativa: el <strong>module path</strong> (<code>--module-path</code>), para JAR que
+        declaran un módulo con <code>module-info.java</code>: qué paquetes exportan y de qué módulos dependen. La JVM
+        comprueba esas dependencias al arrancar en vez de fallar a mitad de ejecución. Todo lo que va en el classpath
+        forma un único «módulo sin nombre» que puede leer todo. La mayoría de aplicaciones de Spring Boot siguen usando el
+        classpath, aunque el JDK por dentro sí está dividido en módulos.</p>
+
+      <h2 id="spring-boot">El classpath en Spring Boot</h2>
+      <p>Spring Boot usa el classpath en tres momentos distintos, y conviene no mezclarlos:</p>
+      <ol>
+        <li><strong>Para arrancar el JAR ejecutable.</strong> El plugin de Maven o Gradle empaqueta un único JAR («JAR
+          gordo» o <em>fat jar</em>) con tus clases en <code>BOOT-INF/classes</code> y cada dependencia, como JAR entero,
+          en <code>BOOT-INF/lib</code>. Java no sabe leer JAR dentro de otro JAR, así que la <code>Main-Class</code> del
+          manifiesto no es tu clase sino un lanzador de Spring Boot
+          (<code>org.springframework.boot.loader.launch.JarLauncher</code>). Ese lanzador crea un cargador de clases que sí
+          entiende ese formato, monta el classpath con <code>BOOT-INF/classes</code> y todos los JAR de
+          <code>BOOT-INF/lib</code>, y llama al <code>main</code> de tu aplicación (anotada en el manifiesto como
+          <code>Start-Class</code>).</li>
+        <li><strong>Para encontrar tus componentes</strong> (el <em>escaneo de componentes</em>). Spring recorre el
+          classpath buscando ficheros <code>.class</code> bajo el paquete de la clase anotada con
+          <code>@SpringBootApplication</code> y sus subpaquetes, y se queda con los que llevan anotaciones como
+          <code>@Component</code> o <code>@RestController</code>. Un detalle importante: <strong>no carga esas clases para
+          mirarlas</strong>; lee sus bytes con un lector de <em>bytecode</em> (la biblioteca ASM o, desde Spring
+          Framework 7 con Java 24 o superior, la API de ficheros de clase del JDK). Solo se cargan las que se van a
+          convertir en beans. Por eso una clase fuera de ese paquete «no existe» para Spring aunque esté compilada.</li>
+        <li><strong>Para decidir qué configurar solo</strong> (la <em>autoconfiguración</em>). Cada JAR de Spring Boot trae
+          un fichero
+          <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> con la lista de sus
+          clases de autoconfiguración. Cada una lleva condiciones como <code>@ConditionalOnClass</code>: «aplícate solo si
+          esta clase está en el classpath». Añadir el <em>starter</em> de PostgreSQL pone su driver en el classpath, y con
+          él se activa la configuración del <code>DataSource</code>. Es decir: <strong>lo que hay en el classpath decide
+          qué monta Spring Boot</strong>.</li>
+      </ol>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> (Java 25, Spring
+        Boot 4, arquitectura hexagonal en módulos Maven) se ha topado con el classpath en varios sitios:</p>
+      <ul>
+        <li><strong>Las pruebas de integración y el JAR gordo:</strong> el plugin de Spring Boot reempaqueta el JAR y mueve
+          las clases a <code>BOOT-INF/</code> <em>antes</em> de que Failsafe (el plugin que ejecuta las pruebas de
+          integración en Maven) las busque. El <code>pom.xml</code> le dice a Failsafe que use
+          <code>target/classes</code> en lugar del JAR, con un comentario que explica por qué. Lo hace a mano porque el
+          proyecto no hereda de <code>spring-boot-starter-parent</code>, que lo trae configurado.</li>
+        <li><strong>La caché AOT de Java 25 quiere JAR normales:</strong> el <code>Dockerfile</code> desempaqueta el JAR de
+          Spring Boot en <code>app.jar</code> + <code>lib/</code> (<code>-Djarmode=tools … extract</code>), porque la caché
+          que acelera el arranque necesita JAR corrientes en el classpath, no anidados. Y como la caché solo vale para el
+          mismo classpath, la CI arranca la JVM con <code>-XX:AOTMode=on</code>: con un classpath distinto se niega a
+          arrancar («Unable to use AOT cache»). Con la caché, el arranque bajó a la mitad.</li>
+        <li><strong>Recursos leídos del classpath:</strong> el libro de aperturas (<code>LichessOpeningBook</code>) lee sus
+          ficheros con <code>getClassLoader().getResourceAsStream("openings/…")</code> y falla con un mensaje claro si
+          falta alguno, en vez de un <code>NullPointerException</code> más adelante.</li>
+        <li><strong>Escaneo acotado:</strong> la clase principal, en el paquete <code>…kopi.bootstrap</code>, solo escanea
+          ese paquete. Las capas de dominio y aplicación no tienen anotaciones de Spring, así que sus clases se registran a
+          mano (lo cuenta la ficha de <a href="spring-core.html">Spring Core</a>).</li>
+        <li><strong>Pruebas de arquitectura:</strong> ArchUnit (<code>@AnalyzeClasses(packages = "com.arquitechthor.kopi")</code>)
+          importa del classpath todas las clases del proyecto para comprobar que el dominio no depende de Spring ni de los
+          adaptadores.</li>
+      </ul>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Leer recursos como ficheros del disco</strong> (<code>new File("src/main/resources/…")</code>): funciona
+          en el IDE y falla al desplegar el JAR. Léelos del classpath.</li>
+        <li><strong>Dos versiones de la misma librería:</strong> gana la primera del classpath y aparecen
+          <code>NoSuchMethodError</code> o <code>NoClassDefFoundError</code>. Revisa el árbol de dependencias
+          (<code>mvn dependency:tree</code>) y fija una versión (en Spring Boot, mejor la que trae su BOM).</li>
+        <li><strong>Pasar <code>-cp</code> junto a <code>-jar</code>:</strong> se ignora sin avisar.</li>
+        <li><strong>Usar el separador equivocado</strong> (<code>:</code> en Windows o <code>;</code> en Linux): la lista se
+          lee como una sola ruta que no existe.</li>
+        <li><strong>Poner la clase principal de Spring Boot en un paquete «hermano»</strong> de las demás: el escaneo no las
+          encuentra. Ponla en el paquete raíz, por encima del resto.</li>
+        <li><strong>Confundir los dos errores:</strong> <code>ClassNotFoundException</code> es una clase pedida por nombre que
+          no está; <code>NoClassDefFoundError</code>, una que estaba al compilar y falta (o falló) al ejecutar.</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="classpath"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html" target="_blank" rel="noopener">The java Command</a> (JDK 25: <code>-cp</code>, <code>CLASSPATH</code> y <code>-jar</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ClassLoader.html" target="_blank" rel="noopener">ClassLoader</a> (API de Java 25: cargadores integrados y modelo de delegación, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/javase/8/docs/technotes/tools/windows/classpath.html" target="_blank" rel="noopener">Setting the Class Path</a> (Oracle, guía clásica del classpath, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/specification/executable-jar/nested-jars.html" target="_blank" rel="noopener">Nesting JARs</a> (Spring Boot: <code>BOOT-INF/classes</code> y <code>BOOT-INF/lib</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/specification/executable-jar/launching.html" target="_blank" rel="noopener">Launching Executable Jars</a> (Spring Boot: <code>JarLauncher</code> y <code>Start-Class</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html" target="_blank" rel="noopener">Structuring Your Code</a> (Spring Boot: dónde poner la clase principal, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html" target="_blank" rel="noopener">Creating Your Own Auto-configuration</a> (Spring Boot: fichero <code>AutoConfiguration.imports</code> y <code>@ConditionalOnClass</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes" target="_blank" rel="noopener">Spring Framework 7.0 Release Notes</a> (lector de metadatos con la API de ficheros de clase, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>

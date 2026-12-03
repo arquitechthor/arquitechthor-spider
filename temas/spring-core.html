@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Core — Tech Spider</title>
+<meta name="description" content="El contenedor IoC de Spring: qué es un bean, cómo se declara e inyecta, ámbitos, ciclo de vida y qué pasa cuando Spring Boot arranca y monta los beans.">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/spring-core.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="spring-core">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p><strong>Spring Core</strong> es el corazón de Spring Framework: el <strong>contenedor IoC</strong>. En lugar de que
+        tu código cree sus objetos con <code>new</code> y los conecte entre sí, se lo describes a Spring y él los crea, les
+        pasa lo que necesitan, los guarda y los destruye al cerrar la aplicación. Cada objeto que gestiona el contenedor se
+        llama <strong>bean</strong>. Todo lo demás (Spring MVC, Spring Data, Spring Security, Spring Boot) se construye
+        encima.</p>
+      <p>Esta ficha explica la última parte de la frase «Spring Boot arranca, escanea el classpath, lee anotaciones por
+        reflexión y <strong>monta los beans</strong> en tiempo de ejecución», y al final la recorre entera, paso a paso.
+        Las otras piezas tienen ficha propia: <a href="classpath.html">Classpath y carga de clases</a> y
+        <a href="reflection.html">Reflexión y anotaciones</a>.</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>Bean:</strong> un objeto Java normal cuyo ciclo de vida (crearlo, configurarlo, destruirlo) controla
+          Spring. Un <code>GamesController</code> o un <code>DataSource</code> son beans; un <code>Pedido</code> que
+          creas en un método, no.</li>
+        <li><strong>Inversión de control (IoC):</strong> el <em>framework</em> llama a tu código y decide cuándo crear tus
+          objetos, en vez de hacerlo tú. La <a href="../tema.html?id=dependency-injection">inyección de dependencias</a>
+          (DI) es su forma más común: cada objeto recibe ya hechas las piezas que usa.</li>
+        <li><strong>Dependencia:</strong> otro objeto que un bean necesita para trabajar (un repositorio, un reloj, un
+          cliente HTTP).</li>
+        <li><strong>Definición de bean</strong> (<code>BeanDefinition</code>): la «receta» de un bean: su clase, cómo
+          crearlo, su ámbito, sus dependencias. Spring primero reúne todas las recetas y después cocina.</li>
+        <li><strong>Contexto de aplicación</strong> (<code>ApplicationContext</code>): el contenedor en marcha. Guarda los
+          beans y añade servicios como eventos, ficheros de mensajes y perfiles (más en
+          <a href="../tema.html?id=spring-context">Spring Context</a>).</li>
+      </ul>
+
+      <h2 id="registrar">Cómo se declara un bean</h2>
+      <ul>
+        <li><strong>Anotando la clase y dejando que Spring la encuentre:</strong> <code>@Component</code> o sus variantes
+          con significado (<code>@Service</code>, <code>@Repository</code>, <code>@Controller</code>,
+          <code>@RestController</code>). El <em>escaneo de componentes</em> (<code>@ComponentScan</code>, incluido en
+          <code>@SpringBootApplication</code>) las busca en el classpath.</li>
+        <li><strong>Con un método <code>@Bean</code></strong> dentro de una clase <code>@Configuration</code>: escribes tú
+          el <code>new</code> y Spring guarda el resultado. Sirve para clases que no son tuyas (no puedes anotarlas) o que
+          no quieres atar a Spring.</li>
+        <li><strong>Importando configuraciones</strong> con <code>@Import</code>: en lugar de escanear, se enumeran las
+          clases de configuración que componen la aplicación.</li>
+        <li><strong>La autoconfiguración de Spring Boot:</strong> configuraciones que vienen en las librerías y se activan
+          según lo que haya en el classpath y lo que tú ya hayas declarado (<code>@ConditionalOnMissingBean</code>: «solo
+          si el usuario no ha definido uno»).</li>
+        <li><strong>Por programa:</strong> Spring Framework 7 añade el contrato <code>BeanRegistrar</code> para registrar
+          beans con código (útil cuando hay que decidir en bucles o con condiciones).</li>
+      </ul>
+      <pre><code>@Service
+class AltaDeClientes {                       // encontrado por el escaneo
+    private final ClientesRepository clientes;
+    private final Clock reloj;
+
+    AltaDeClientes(ClientesRepository clientes, Clock reloj) {   // inyección por constructor
+        this.clientes = clientes;
+        this.reloj = reloj;
+    }
+}
+
+@Configuration(proxyBeanMethods = false)
+class ConfiguracionGeneral {
+    @Bean
+    Clock reloj() {                          // una clase del JDK: no se puede anotar
+        return Clock.systemUTC();
+    }
+}</code></pre>
+
+      <h2 id="inyeccion">Cómo recibe un bean sus dependencias</h2>
+      <ul>
+        <li><strong>Por constructor</strong> (la forma que recomienda el equipo de Spring): las dependencias quedan
+          <code>final</code>, el objeto nunca existe a medias y se puede crear con <code>new</code> en una prueba. Si la
+          clase tiene un solo constructor, no hace falta <code>@Autowired</code>.</li>
+        <li><strong>Por <em>setter</em>:</strong> para dependencias opcionales o que pueden cambiar.</li>
+        <li><strong>Por campo</strong> (<code>@Autowired</code> sobre un campo privado): corto de escribir, pero esconde
+          las dependencias, impide <code>final</code> y obliga a usar Spring o reflexión para probar la clase. Se reserva
+          para pruebas.</li>
+      </ul>
+      <p>Spring elige qué bean pasar <strong>por tipo</strong>. Si hay varios candidatos del mismo tipo, falla al arrancar
+        (<code>NoUniqueBeanDefinitionException</code>) salvo que lo resuelvas con <code>@Primary</code> (el preferido por
+        defecto), con <code>@Qualifier("nombre")</code> en el punto de inyección o con un nombre de parámetro que coincida
+        con el del bean. Si no hay ninguno, falla con <code>NoSuchBeanDefinitionException</code>. Fallar al arrancar es una
+        ventaja: el error aparece en el despliegue, no con el primer usuario.</p>
+
+      <h2 id="ambitos">Ámbitos: cuántas instancias hay</h2>
+      <ul>
+        <li><strong><code>singleton</code></strong> (por defecto): una sola instancia por contenedor, compartida por todos.
+          Como la usan muchos hilos a la vez, no debe guardar estado que cambie por petición.</li>
+        <li><strong><code>prototype</code>:</strong> una instancia nueva cada vez que se pide. Spring la crea pero no la
+          destruye.</li>
+        <li><strong>De web:</strong> <code>request</code> (una por petición HTTP), <code>session</code> (una por sesión de
+          usuario), <code>application</code> y <code>websocket</code>.</li>
+      </ul>
+
+      <h2 id="ciclo-de-vida">Ciclo de vida de un bean</h2>
+      <ol>
+        <li><strong>Definición:</strong> Spring reúne las recetas (escaneo, <code>@Bean</code>, autoconfiguración) y evalúa
+          las condiciones.</li>
+        <li><strong>Creación:</strong> llama al constructor (o al método <code>@Bean</code>) por reflexión, creando antes
+          los beans que necesita.</li>
+        <li><strong>Inyección</strong> de lo que falte por <em>setter</em> o por campo.</li>
+        <li><strong>Posprocesado e inicialización:</strong> los <code>BeanPostProcessor</code> (piezas de Spring que
+          retocan cada bean) actúan antes y después del método <code>@PostConstruct</code>. Aquí es donde un bean puede
+          quedar envuelto en un <strong><em>proxy</em></strong>: un objeto intermediario que añade comportamiento, como
+          abrir una transacción por <code>@Transactional</code> o cachear por <code>@Cacheable</code>.</li>
+        <li><strong>En uso</strong> hasta que se cierra el contexto. Los beans que implementan <code>SmartLifecycle</code>
+          se arrancan aquí, cuando todo está listo (útil para hilos de fondo).</li>
+        <li><strong>Destrucción:</strong> <code>@PreDestroy</code> y el cierre de recursos, en orden inverso.</li>
+      </ol>
+
+      <h2 id="la-frase">La frase, paso a paso</h2>
+      <p>«Spring Boot arranca, escanea el classpath, lee anotaciones por reflexión y monta los beans en tiempo de
+        ejecución» significa esto:</p>
+      <ol>
+        <li><strong>Arranca:</strong> tu <code>main</code> llama a <code>SpringApplication.run(MiApp.class, args)</code>,
+          que lee la configuración (<code>application.yml</code>, variables de entorno) y crea un
+          <code>ApplicationContext</code> vacío. Si es un JAR ejecutable, antes el lanzador de Spring Boot ha montado el
+          classpath con las librerías que lleva dentro.</li>
+        <li><strong>Escanea el classpath:</strong> recorre los <code>.class</code> del paquete de <code>MiApp</code> y sus
+          subpaquetes buscando clases anotadas como componentes, y lee la lista de autoconfiguraciones que traen los JAR.
+          Para filtrar usa un lector de <em>bytecode</em>, sin cargar cada clase.</li>
+        <li><strong>Lee anotaciones:</strong> de las clases elegidas saca la receta de cada bean: <code>@Component</code>,
+          <code>@Bean</code>, <code>@Primary</code>, <code>@Scope</code>, condiciones como <code>@ConditionalOnClass</code>…
+          Con la reflexión mira además sus constructores y los tipos de sus parámetros.</li>
+        <li><strong>Monta los beans:</strong> ordena las recetas según quién necesita a quién, crea cada
+          <code>singleton</code> llamando a su constructor por reflexión, inyecta, aplica los posprocesadores (y los
+          <em>proxies</em>) y, en una aplicación web, arranca el servidor (Tomcat) con los controladores ya listos.</li>
+        <li><strong>En tiempo de ejecución:</strong> todo esto pasa cada vez que arranca la aplicación, no al compilar. Por
+          eso Spring arranca más despacio que un programa que hace los <code>new</code> a mano, y por eso existen el motor
+          AOT de Spring y las imágenes nativas de GraalVM, que adelantan ese trabajo a la construcción.</li>
+      </ol>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p><a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> usa Spring Boot
+        4, pero con una regla de arquitectura (ADR-002, «casos de uso sin Spring») que hace muy visible cómo se montan los
+        beans:</p>
+      <ul>
+        <li><strong>Casos de uso sin anotaciones:</strong> <code>CreateGame</code>, <code>PlayMove</code> y el resto son
+          clases Java planas que reciben sus puertos (las interfaces hacia el exterior) por constructor. No llevan
+          <code>@Service</code>, así que se prueban con <code>new</code> y dobles, sin contexto de Spring. Una prueba de
+          ArchUnit impide que alguien importe Spring en esas capas.</li>
+        <li><strong>Todo el cableado en un sitio:</strong> <code>UseCaseConfiguration</code> declara cada caso de uso con
+          un método <code>@Bean</code>: «aquí es donde cada puerto se encuentra con el adaptador que lo implementa».
+          Lleva <code>@Configuration(proxyBeanMethods = false)</code>: los métodos <code>@Bean</code> no se llaman entre
+          sí, así que no hace falta el <em>proxy</em> que garantizaría una sola instancia en esas llamadas, y el
+          arranque es algo más ligero.</li>
+        <li><strong><code>@Import</code> en lugar de escanear:</strong> <code>KopiApplication</code> limita el escaneo a su
+          paquete e importa una por una las configuraciones de cada adaptador (web, REST, persistencia, Stockfish…), de
+          modo que «la lista es la foto completa de qué compone la aplicación». Solo los adaptadores web y REST escanean
+          su propio paquete para encontrar sus controladores.</li>
+        <li><strong>Dos beans del mismo tipo:</strong> <code>StockfishBots</code> es un <code>BotPlayer</code>, y el bean
+          que combina los bots propios con Stockfish también. Este último lleva <code>@Primary</code> para que los casos
+          de uso reciban ese y no el otro.</li>
+        <li><strong>Lo que pone Spring Boot:</strong> el <code>DataSource</code>, el <code>JdbcClient</code>, el gestor de
+          transacciones y Flyway salen de la autoconfiguración; el adaptador de persistencia solo los pide como
+          parámetros de sus métodos <code>@Bean</code>.</li>
+        <li><strong>Hilos de fondo con ciclo de vida:</strong> los trabajadores que analizan partidas o sincronizan el
+          historial implementan <code>SmartLifecycle</code>: Spring los arranca cuando todo el contexto está listo y los
+          para al cerrar.</li>
+        <li><strong>Contextos a medida en las pruebas:</strong> <code>JdbcGameRepositoryIT</code> no arranca la
+          aplicación entera: monta un contexto con la autoconfiguración, la configuración de persistencia importada y
+          un PostgreSQL de <a href="testcontainers.html">Testcontainers</a> declarado como bean.</li>
+      </ul>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Hacer <code>new</code> de una clase que debería ser bean:</strong> el objeto creado a mano no recibe
+          inyecciones ni <em>proxies</em>, así que su <code>@Transactional</code> no hace nada.</li>
+        <li><strong>Llamar a un método <code>@Transactional</code> desde la misma clase</strong>
+          (<code>this.otroMetodo()</code>): la llamada no pasa por el <em>proxy</em> y la anotación se ignora.</li>
+        <li><strong>Guardar estado de una petición en un <code>singleton</code>:</strong> lo comparten todos los hilos;
+          mezcla datos de usuarios distintos.</li>
+        <li><strong>Componentes fuera del paquete escaneado:</strong> Spring no los ve y falla con
+          <code>NoSuchBeanDefinitionException</code> al inyectarlos.</li>
+        <li><strong>Dependencias circulares</strong> (A necesita a B y B a A): Spring Boot las prohíbe por defecto desde la
+          2.6. Suelen indicar que falta separar una responsabilidad.</li>
+        <li><strong>Inyección por campo en el código de producción:</strong> oculta cuántas dependencias tiene la clase y
+          complica las pruebas. Usa el constructor.</li>
+        <li><strong>Anotar el dominio con Spring «por comodidad»:</strong> funciona, pero ata el núcleo al
+          <em>framework</em>. Registrar esas clases con <code>@Bean</code> en la capa de arranque las deja limpias.</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="spring-core"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/introduction.html" target="_blank" rel="noopener">Introduction to the Spring IoC Container and Beans</a> (Spring Framework, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/definition.html" target="_blank" rel="noopener">Bean Overview</a> (Spring Framework: definiciones de bean, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html" target="_blank" rel="noopener">Dependency Injection</a> (Spring Framework: constructor frente a <em>setter</em>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html" target="_blank" rel="noopener">Bean Scopes</a> (Spring Framework, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html" target="_blank" rel="noopener">Customizing the Nature of a Bean</a> (Spring Framework: ciclo de vida y <code>SmartLifecycle</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html" target="_blank" rel="noopener">Classpath Scanning and Managed Components</a> (Spring Framework: <code>@Component</code> y escaneo, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/beans/java/configuration-annotation.html" target="_blank" rel="noopener">Using the @Configuration annotation</a> (Spring Framework: <code>proxyBeanMethods</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/using/spring-beans-and-dependency-injection.html" target="_blank" rel="noopener">Spring Beans and Dependency Injection</a> (Spring Boot, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/using/auto-configuration.html" target="_blank" rel="noopener">Auto-configuration</a> (Spring Boot, consultada el 03/12/2026).</li>
+        <li><a href="https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes" target="_blank" rel="noopener">Spring Framework 7.0 Release Notes</a> (<code>BeanRegistrar</code>, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>

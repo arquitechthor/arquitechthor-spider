@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reflexión y anotaciones — Tech Spider</title>
+<meta name="description" content="Qué es la reflexión en Java, cómo se declaran y leen las anotaciones, cuánto cuesta y cómo la usan Spring y otros frameworks para montar la aplicación.">
+<link rel="canonical" href="https://arquitechthor.github.io/arquitechthor-spider/temas/reflection.html">
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../styles.css?v=4b40b594">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img class="nav-logo" src="../assets/logo.svg" alt="" width="32" height="32">
+      Tech Spider
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Inicio</a>
+      <a href="../index.html#mapa">Telaraña</a>
+      <a href="../glosario.html">Glosario</a>
+      <a href="../cola.html">Cola</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">☰</button>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1" data-ficha="reflection">
+<section class="page-section" style="padding-top:32px">
+  <div class="container">
+    <header class="ficha-cab" id="ficha-cab"></header>
+
+    <article class="doc">
+      <h2 id="que-es">Qué es</h2>
+      <p>La <strong>reflexión</strong> (<em>reflection</em>) es la capacidad de un programa Java de <strong>examinar y usar
+        sus propias clases mientras se ejecuta</strong>: preguntar qué métodos, campos y constructores tiene una clase,
+        crear objetos de ella o llamar a sus métodos sabiendo su nombre solo en ese momento, no al escribir el código.
+        Vive en <code>java.lang.Class</code> y en el paquete <code>java.lang.reflect</code>.</p>
+      <p>Las <strong>anotaciones</strong> son las etiquetas que empiezan por <code>@</code> (<code>@Override</code>,
+        <code>@Test</code>, <code>@Component</code>). Por sí solas no hacen nada: son <strong>datos sobre el código</strong>
+        (metadatos). Alguien tiene que leerlas: el compilador, una herramienta durante la compilación o, muy a menudo, un
+        <em>framework</em> que las lee <strong>por reflexión</strong> al arrancar.</p>
+      <p>Las dos piezas van juntas en la frase «Spring Boot arranca, escanea el classpath, <strong>lee anotaciones por
+        reflexión</strong> y monta los beans». Cómo encuentra Spring las clases está en <a href="classpath.html">Classpath
+        y carga de clases</a>; qué hace con ellas, en <a href="spring-core.html">Spring Core</a>.</p>
+
+      <h2 id="vocabulario">Vocabulario para empezar</h2>
+      <ul>
+        <li><strong>Metadatos:</strong> datos que describen otros datos. Una anotación dice algo del método o la clase que
+          marca, sin cambiar su código.</li>
+        <li><strong>Objeto <code>Class</code>:</strong> la descripción en memoria de una clase cargada. Se obtiene con
+          <code>Pedido.class</code>, con <code>objeto.getClass()</code> o con <code>Class.forName("com.ejemplo.Pedido")</code>.</li>
+        <li><strong><em>Framework</em>:</strong> una librería que llama a tu código en lugar de que tú la llames a ella
+          (Spring, JUnit, Hibernate). Para llamar a clases que no conocía al compilarse, necesita reflexión.</li>
+        <li><strong>Encapsulación:</strong> esconder los detalles internos de una clase (campos <code>private</code>). La
+          reflexión puede saltársela, y por eso Java pone límites.</li>
+      </ul>
+
+      <h2 id="anotaciones">Anotaciones</h2>
+      <p>Una anotación se declara con <code>@interface</code>. Dos meta-anotaciones (anotaciones que se ponen a otras
+        anotaciones) deciden casi todo:</p>
+      <ul>
+        <li><strong><code>@Target</code>:</strong> dónde se puede poner (clase, método, campo, parámetro…).</li>
+        <li><strong><code>@Retention</code>:</strong> cuánto vive. <code>SOURCE</code>: solo en el código fuente, el
+          compilador la descarta (<code>@Override</code>). <code>CLASS</code>: llega al fichero <code>.class</code>, pero
+          no es visible por reflexión (es el valor por defecto). <code>RUNTIME</code>: llega al <code>.class</code> y
+          <strong>se puede leer por reflexión mientras el programa corre</strong>. Las de Spring, JUnit o Jakarta son
+          <code>RUNTIME</code>.</li>
+      </ul>
+      <pre><code>@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface Componente {
+    String value() default "";   // atributo opcional: @Componente("pedidos")
+}</code></pre>
+      <p>Hay dos formas de que una anotación «haga algo»:</p>
+      <ul>
+        <li><strong>Al compilar:</strong> un <em>procesador de anotaciones</em> las lee y genera código nuevo (MapStruct
+          genera los mapeadores; Lombok va más allá y modifica las clases). No hay coste al ejecutar.</li>
+        <li><strong>Al ejecutar:</strong> el programa, o el <em>framework</em>, las lee por reflexión y actúa. Es lo que
+          hacen Spring, JUnit o Jackson.</li>
+      </ul>
+
+      <h2 id="api">La API de reflexión</h2>
+      <p>Lo esencial cabe en unas pocas llamadas sobre el objeto <code>Class</code>:</p>
+      <ul>
+        <li><strong>Mirar:</strong> <code>getDeclaredMethods()</code>, <code>getDeclaredFields()</code>,
+          <code>getDeclaredConstructors()</code> (los propios de la clase, también los privados) o sus versiones sin
+          <code>Declared</code> (solo los públicos, incluidos los heredados). En un <code>record</code>,
+          <code>getRecordComponents()</code>.</li>
+        <li><strong>Leer anotaciones:</strong> <code>isAnnotationPresent(X.class)</code> y <code>getAnnotation(X.class)</code>,
+          sobre la clase, un método, un campo o un parámetro.</li>
+        <li><strong>Actuar:</strong> <code>constructor.newInstance(…)</code> crea un objeto; <code>metodo.invoke(objeto,
+          …)</code> llama a un método; <code>campo.set(objeto, valor)</code> cambia un campo. Para tocar algo privado
+          antes hay que llamar a <code>setAccessible(true)</code>.</li>
+      </ul>
+      <p>Con eso se puede escribir un contenedor de juguete: recibe unas clases, se queda con las anotadas con
+        <code>@Componente</code> y las crea con su constructor, sin un solo <code>new</code> escrito a mano para cada
+        una:</p>
+      <pre><code>Map&lt;Class&lt;?&gt;, Object&gt; crear(List&lt;Class&lt;?&gt;&gt; clases) throws ReflectiveOperationException {
+    Map&lt;Class&lt;?&gt;, Object&gt; objetos = new HashMap&lt;&gt;();
+    for (Class&lt;?&gt; clase : clases) {
+        if (clase.isAnnotationPresent(Componente.class)) {
+            Constructor&lt;?&gt; constructor = clase.getDeclaredConstructor(); // el que no tiene parámetros
+            objetos.put(clase, constructor.newInstance());
+        }
+    }
+    return objetos;
+}</code></pre>
+      <p>Spring hace lo mismo a lo grande: elige el constructor, busca entre los objetos ya creados los que encajan con
+        cada parámetro (la <a href="../tema.html?id=dependency-injection">inyección de dependencias</a>), llama a los
+        métodos <code>@Bean</code>, y lee las anotaciones también a través de otras: <code>@Service</code> o
+        <code>@RestController</code> cuentan como <code>@Component</code> porque están anotadas con él.</p>
+
+      <h2 id="limites">Coste y límites</h2>
+      <ul>
+        <li><strong>Sin ayuda del compilador:</strong> un nombre de método mal escrito en un <code>String</code> no falla al
+          compilar, sino al ejecutar. Los errores llegan como excepciones (<code>NoSuchMethodException</code>,
+          <code>InvocationTargetException</code>, que envuelve la excepción real del método llamado).</li>
+        <li><strong>Más lenta que una llamada normal</strong> en la primera búsqueda, y más difícil de optimizar para la
+          JVM. Por eso los <em>frameworks</em> hacen el trabajo caro una vez, al arrancar, y guardan el resultado.</li>
+        <li><strong>Encapsulación fuerte de los módulos:</strong> desde Java 17, <code>setAccessible(true)</code> sobre el
+          interior privado del JDK falla con <code>InaccessibleObjectException</code> salvo que el módulo lo abra (o se
+          arranque con <code>--add-opens</code>). En tus propias clases, en el classpath, sigue funcionando.</li>
+        <li><strong>Nombres de los parámetros:</strong> por defecto el compilador no guarda en el <code>.class</code> cómo se
+          llaman los parámetros, así que la reflexión ve <code>arg0</code>, <code>arg1</code>… Para leerlos hay que
+          compilar con <code>-parameters</code>. Spring lo necesita, por ejemplo, para enlazar
+          <code>@PathVariable String id</code> sin repetir el nombre (desde Spring Framework 6.1 ya no lo deduce de la
+          información de depuración).</li>
+        <li><strong>Imágenes nativas:</strong> GraalVM compila la aplicación a un ejecutable asumiendo un «mundo cerrado»:
+          el classpath queda fijo al construir y hay que declararle de antemano la reflexión que se usará. Spring lo
+          resuelve con su motor AOT, que en la construcción genera código Java normal y esas declaraciones (las
+          <em>runtime hints</em>).</li>
+      </ul>
+      <p>Alternativas cuando la reflexión estorba: <strong><code>MethodHandle</code></strong> (acceso dinámico que la JVM
+        optimiza mejor), <strong>procesadores de anotaciones</strong> que generan el código al compilar (es lo que hacen
+        <a href="quarkus.html">Quarkus</a> o Micronaut para no depender de la reflexión al arrancar) y, en Spring, el motor
+        AOT.</p>
+
+      <h2 id="caso-real">Caso real: Kopi Chess</h2>
+      <p>En <a href="https://github.com/arquitechthor/kopi-chess" target="_blank" rel="noopener">Kopi Chess</a> la reflexión
+        no aparece escrita a mano en ninguna clase, pero está en todas partes a través de Spring y de las librerías:</p>
+      <ul>
+        <li><strong>Compilado con <code>-parameters</code>:</strong> el <code>pom.xml</code> activa
+          <code>&lt;parameters&gt;true&lt;/parameters&gt;</code> en el compilador. Sin el padre de Spring Boot, que lo
+          trae puesto, hay que acordarse.</li>
+        <li><strong>Configuración en <code>record</code>:</strong> <code>StockfishProperties</code> es un
+          <code>record</code> con <code>@ConfigurationProperties("kopi.stockfish")</code> y valores por defecto con
+          <code>@DefaultValue("10s")</code>. Spring lee esas anotaciones, encuentra el constructor del record y lo llama
+          con los valores de <code>application.yml</code> convertidos al tipo de cada componente (un
+          <code>Duration</code>, un <code>int</code>…).</li>
+        <li><strong>Un núcleo sin anotaciones:</strong> por decisión de arquitectura (ADR-002), las capas de dominio y
+          aplicación no llevan ni una anotación de Spring, y una prueba de ArchUnit lo vigila. Sus clases se crean con
+          <code>new</code> en clases de configuración, así que se pueden probar sin arrancar Spring.</li>
+        <li><strong>Los límites de lo dinámico:</strong> al generar la caché AOT de Java 25, la JVM avisa de que hay clases
+          que no puede guardar, entre ellas <em>proxies dinámicos</em> (clases que se fabrican al ejecutar, una técnica
+          hermana de la reflexión). Simplemente se quedan fuera de la caché.</li>
+      </ul>
+
+      <h2 id="errores">Errores frecuentes</h2>
+      <ul>
+        <li><strong>Crear una anotación sin <code>@Retention(RUNTIME)</code></strong> y buscarla por reflexión:
+          <code>getAnnotation</code> devuelve <code>null</code> porque la anotación no llegó a la ejecución.</li>
+        <li><strong>Usar reflexión para lo que resuelve una interfaz:</strong> si conoces los tipos al escribir el código,
+          llama al método directamente. La reflexión es para código genérico (<em>frameworks</em>, serializadores,
+          herramientas de pruebas).</li>
+        <li><strong>Leer el mensaje de <code>InvocationTargetException</code></strong> en vez de su causa
+          (<code>getCause()</code>), que es la excepción real.</li>
+        <li><strong>Buscar el método en cada llamada:</strong> guarda el <code>Method</code> encontrado; la búsqueda es lo
+          caro.</li>
+        <li><strong>Abrir con <code>setAccessible</code> el interior del JDK</strong> o de otras librerías: se rompe al
+          actualizar. Si una librería lo exige, revisa si su versión nueva ya no lo necesita.</li>
+        <li><strong>Olvidar <code>-parameters</code></strong> fuera del padre de Spring Boot: aparecen errores al enlazar
+          parámetros por nombre.</li>
+      </ul>
+
+      <section data-seccion-contiene>
+        <h2 id="contiene">Qué contiene</h2>
+        <div id="ficha-contiene"></div>
+      </section>
+
+      <h2 id="evaluacion">Evaluación</h2>
+      <p class="text-faint">Preguntas originales escritas para estas fichas; no son preguntas reales de ningún examen.</p>
+      <div class="quiz" data-quiz="reflection"></div>
+
+      <section data-seccion-relacionados>
+        <h2 id="relacionados">Relacionados</h2>
+        <div id="ficha-relacionados"></div>
+      </section>
+
+      <h2 id="fuentes">Fuentes</h2>
+      <ul>
+        <li><a href="https://docs.oracle.com/javase/tutorial/reflect/" target="_blank" rel="noopener">The Reflection API</a> (The Java Tutorials, Oracle, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/javase/tutorial/java/annotations/" target="_blank" rel="noopener">Annotations</a> (The Java Tutorials, Oracle: declarar anotaciones y meta-anotaciones, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/annotation/RetentionPolicy.html" target="_blank" rel="noopener">RetentionPolicy</a> (API de Java 25: <code>SOURCE</code>, <code>CLASS</code> y <code>RUNTIME</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://openjdk.org/jeps/403" target="_blank" rel="noopener">JEP 403: Strongly Encapsulate JDK Internals</a> (OpenJDK, Java 17, consultada el 03/12/2026).</li>
+        <li><a href="https://github.com/spring-projects/spring-framework/wiki/Upgrading-to-Spring-Framework-6.x" target="_blank" rel="noopener">Upgrading to Spring Framework 6.x</a> (nombres de parámetros y <code>-parameters</code>, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-boot/reference/packaging/native-image/introducing-graalvm-native-images.html" target="_blank" rel="noopener">Introducing GraalVM Native Images</a> (Spring Boot: mundo cerrado y reflexión, consultada el 03/12/2026).</li>
+        <li><a href="https://docs.spring.io/spring-framework/reference/core/aot.html" target="_blank" rel="noopener">Ahead of Time Optimizations</a> (Spring Framework: motor AOT y <em>runtime hints</em>, consultada el 03/12/2026).</li>
+      </ul>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img class="nav-logo" src="../assets/logo.svg" alt="" width="24" height="24" style="width:24px;height:24px;">
+        © 2026 Héctor Guzmán · Proyecto personal
+      </div>
+      <div class="footer-links">
+        <a href="../aviso-legal.html">Aviso legal</a>
+        <a href="https://github.com/arquitechthor/arquitechthor-spider">Código fuente</a>
+      </div>
+    </div>
+    <p class="footer-legal">
+      Sitio personal, educativo y sin fines comerciales: sin publicidad, sin cookies y sin
+      seguimiento. No está afiliado, patrocinado ni respaldado por los titulares de las tecnologías,
+      productos o certificaciones que trata, no es material oficial de ninguno de ellos y no
+      contiene preguntas reales de examen. Los nombres de tecnologías y productos son marcas de sus
+      respectivos titulares. Contenido original bajo
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+      · <a href="../aviso-legal.html">Aviso legal y privacidad</a>.
+    </p>
+    <nav class="footer-sitios" aria-label="Webs de Héctor Guzmán">
+      <a href="https://kopitools.link">Kopi Tools</a>
+      <a href="https://arquitechthor.github.io/aws-cert-study/">Apuntes AWS</a>
+      <a href="https://arquitechthor.github.io/arquitechthor-spider/" aria-current="true">Tech Spider</a>
+      <a href="https://arquitechthor.github.io/#kopi-chess">Kopi Chess</a>
+      <a href="https://arquitechthor.github.io/#prompt-quest">Prompt Quest</a>
+      <a href="https://arquitechthor.github.io/">Arquitechthor</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/nav.js?v=4e4aae23" defer></script>
+<script src="../assets/datos.js?v=e24f3b1d" defer></script>
+<script src="../assets/cuenta.js?v=c2bd2d97" defer></script>
+<script src="../assets/arbol.js?v=068f8919" defer></script>
+<script src="../assets/siglas.js?v=37d6121f" defer></script>
+<script src="../assets/preguntas.js?v=0162ee4c" defer></script>
+<script src="../assets/quiz.js?v=5636a632" defer></script>
+<script src="../assets/lectura.js?v=92e5613b" defer></script>
+<script src="../assets/tema.js?v=c65bfe9f" defer></script>
+</body>
+</html>

@@ -1,5 +1,9 @@
 {
   "siglas": {
+    "IDE": { "en": "Integrated Development Environment", "es": "entorno de desarrollo: editor con compilador, depurador y ayudas (IntelliJ IDEA, Eclipse, VS Code)" },
+    "CSV": { "en": "Comma-Separated Values", "es": "fichero de texto con una fila por línea y los valores separados por comas" },
+    "BOM": { "leer": "bom", "en": "Bill of Materials", "es": "lista de versiones de librerías que encajan entre sí; se importa para no fijar cada versión a mano" },
+    "ZIP": { "leer": "zip", "en": "ZIP", "es": "formato de fichero comprimido que agrupa varios ficheros en uno" },
     "CDI": { "en": "Contexts and Dependency Injection", "es": "estándar de Java para la inyección de dependencias y el ciclo de vida de los objetos" },
     "PR": { "en": "Pull Request", "es": "propuesta de fusionar una rama en otra, con revisión antes de aceptarla", "enlace": "git" },
     "IP": { "en": "Internet Protocol", "es": "protocolo de red; una dirección IP identifica a un equipo en la red" },

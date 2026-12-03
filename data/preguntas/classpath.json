@@ -1,0 +1,173 @@
+[
+  {
+    "id": "classpath-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué es el classpath de una aplicación Java?",
+    "opciones": [
+      "La carpeta donde el compilador deja los ficheros de registro.",
+      "La lista de carpetas y JAR donde la JVM busca clases y recursos.",
+      "El orden en que la JVM ejecuta los métodos main de cada clase.",
+      "El fichero de configuración con las variables de entorno de Java."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "El classpath es una lista de entradas (carpetas o JAR) en la que el cargador de clases de la aplicación busca los ficheros .class y los recursos. No tiene que ver con registros, con el orden de ejecución ni con variables de entorno en general.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html"
+    ]
+  },
+  {
+    "id": "classpath-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "Se ejecuta `java -cp lib/extra.jar -jar app.jar`. ¿Qué pasa con lib/extra.jar?",
+    "opciones": [
+      "Se añade al final del classpath, detrás del contenido de app.jar.",
+      "Se carga antes que app.jar y sus clases tienen prioridad sobre él.",
+      "Se ignora: con -jar, el JAR indicado es la única fuente de clases.",
+      "La JVM se niega a arrancar porque las dos opciones son incompatibles."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Con -jar, el JAR es la fuente de todas las clases del usuario y cualquier otra configuración del classpath (incluido -cp) se ignora sin error. Las dependencias extra deben declararse en el manifiesto (Class-Path) o ir dentro del JAR.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html"
+    ]
+  },
+  {
+    "id": "classpath-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Una aplicación lee un CSV con `new File(\"src/main/resources/datos.csv\")`. Funciona en el IDE pero falla al desplegar el JAR. ¿Cuál es la forma correcta de leerlo?",
+    "opciones": [
+      "Pedirlo al cargador de clases con getResourceAsStream(\"datos.csv\").",
+      "Copiar el CSV junto al JAR y leerlo con una ruta absoluta fija.",
+      "Añadir la carpeta src/main/resources a la variable de entorno PATH.",
+      "Cambiar la ruta a \"target/classes/datos.csv\" antes de empaquetar."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Los recursos viajan en el classpath (dentro del JAR) y se leen a través del cargador de clases, funcione desde una carpeta o desde un JAR. Las rutas del disco del proyecto (src/… o target/…) no existen en el servidor, y PATH no tiene nada que ver con el classpath.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ClassLoader.html"
+    ]
+  },
+  {
+    "id": "classpath-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿En qué orden busca una clase el cargador de clases de la aplicación, según el modelo de delegación de Java?",
+    "opciones": [
+      "Primero en el classpath y solo después pregunta a su cargador padre.",
+      "Mira si ya la cargó, después pregunta a su padre y al final la busca él.",
+      "Pregunta a todos los cargadores a la vez y se queda con la más reciente.",
+      "Busca solo en su classpath; los demás cargadores no intervienen nunca."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "ClassLoader.loadClass comprueba primero si la clase ya está cargada, luego delega en el padre (hasta el cargador de arranque) y solo si nadie la encuentra llama a findClass. Por eso una clase del núcleo como java.lang.String no se puede sustituir desde el classpath.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ClassLoader.html"
+    ]
+  },
+  {
+    "id": "classpath-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "El código compila sin problemas, pero al ejecutar aparece `NoClassDefFoundError: com/acme/util/Fechas`. ¿Cuál es la causa más probable?",
+    "opciones": [
+      "El código pidió esa clase por su nombre con Class.forName y no existe.",
+      "La clase tiene un error de sintaxis que el compilador no detectó.",
+      "La clase estaba al compilar pero falta en el classpath al ejecutar.",
+      "La JVM se quedó sin memoria mientras cargaba el resto de clases."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "NoClassDefFoundError indica que una clase disponible al compilar no se encuentra (o falló al inicializarse) al ejecutar: suele faltar una dependencia en el classpath de ejecución. Pedir una clase inexistente por nombre da ClassNotFoundException; la sintaxis la detecta el compilador y la falta de memoria da OutOfMemoryError.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NoClassDefFoundError.html"
+    ]
+  },
+  {
+    "id": "classpath-006",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Dónde coloca el JAR ejecutable de Spring Boot las clases de la aplicación y sus dependencias?",
+    "opciones": [
+      "Las clases en BOOT-INF/classes y cada dependencia, como JAR, en BOOT-INF/lib.",
+      "Todo descomprimido en la raíz del JAR, mezclando clases propias y ajenas.",
+      "Las clases en la raíz y las dependencias en una carpeta lib/ junto al JAR.",
+      "Las clases en META-INF/classes y las dependencias en el manifiesto Class-Path."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "El JAR ejecutable de Spring Boot anida las dependencias como JAR completos en BOOT-INF/lib y las clases propias en BOOT-INF/classes. Como Java no lee JAR anidados, la Main-Class es un lanzador de Spring Boot que monta ese classpath.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/specification/executable-jar/nested-jars.html"
+    ]
+  },
+  {
+    "id": "classpath-007",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "En un JAR ejecutable de Spring Boot, ¿qué clase figura como Main-Class en el manifiesto?",
+    "opciones": [
+      "La clase de la aplicación anotada con @SpringBootApplication.",
+      "Un lanzador de Spring Boot que monta el classpath y llama a tu main.",
+      "La clase SpringApplication, que recibe tu clase como argumento.",
+      "Ninguna: el JAR se arranca con java -cp y el nombre de tu clase."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "La Main-Class es un lanzador (org.springframework.boot.loader.launch.JarLauncher) que crea un cargador capaz de leer BOOT-INF/classes y los JAR de BOOT-INF/lib, y después invoca la clase indicada en Start-Class, que es la de la aplicación.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/specification/executable-jar/launching.html"
+    ]
+  },
+  {
+    "id": "classpath-008",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "La clase principal está en `com.acme.app` y un controlador en `com.acme.web`. El controlador no se registra. ¿Por qué?",
+    "opciones": [
+      "Los controladores necesitan además estar declarados en application.yml.",
+      "El escaneo solo recorre el paquete de la clase principal y sus subpaquetes.",
+      "Spring solo registra las clases que están dentro del mismo fichero JAR.",
+      "Los paquetes con nombres cortos se excluyen del escaneo por defecto."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "@SpringBootApplication fija el paquete de la clase principal como base del escaneo de componentes; com.acme.web no está por debajo de com.acme.app. La recomendación es poner la clase principal en el paquete raíz, por encima del resto.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html"
+    ]
+  },
+  {
+    "id": "classpath-009",
+    "tipo": "unica",
+    "nivel": 3,
+    "enunciado": "¿Cómo decide Spring Boot si aplicar una autoconfiguración marcada con @ConditionalOnClass(DataSource.class)?",
+    "opciones": [
+      "Pregunta al usuario al arrancar si quiere activar esa configuración.",
+      "Comprueba si esa clase está en el classpath; si no está, la omite.",
+      "Busca un bean de tipo DataSource ya creado en el contexto de Spring.",
+      "Lee una propiedad obligatoria que el usuario pone en application.yml."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "@ConditionalOnClass aplica la configuración solo si la clase indicada está presente en el classpath; por eso añadir un starter (que trae la librería) activa su autoconfiguración. Comprobar si existe un bean es @ConditionalOnBean / @ConditionalOnMissingBean, y las propiedades son @ConditionalOnProperty.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html"
+    ]
+  }
+]

@@ -1,0 +1,173 @@
+[
+  {
+    "id": "reflection-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué permite la reflexión en Java?",
+    "opciones": [
+      "Compilar clases nuevas a partir de texto mientras corre el programa.",
+      "Examinar y usar clases, métodos y campos mientras el programa corre.",
+      "Copiar el estado de un objeto a otro sin escribir ningún código.",
+      "Ejecutar el mismo método en varios hilos de forma automática."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "La reflexión (java.lang.Class y java.lang.reflect) permite descubrir en ejecución los miembros de una clase, crear instancias, llamar métodos o leer y cambiar campos. No compila código, no copia objetos y no reparte trabajo entre hilos.",
+    "fuentes": [
+      "https://docs.oracle.com/javase/tutorial/reflect/"
+    ]
+  },
+  {
+    "id": "reflection-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "Una anotación propia se lee con getAnnotation(...) y siempre devuelve null, aunque está puesta en la clase. ¿Qué le falta a su declaración?",
+    "opciones": [
+      "Declarar al menos un atributo con valor por defecto.",
+      "Marcarla con @Target(ElementType.METHOD) en lugar de TYPE.",
+      "Declararla public y en el mismo paquete que la clase anotada.",
+      "Marcarla con @Retention(RetentionPolicy.RUNTIME)."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "Sin @Retention, la política por defecto es CLASS: la anotación llega al .class pero no es visible por reflexión en ejecución. Solo RUNTIME la hace legible con getAnnotation. Los atributos, el paquete o un @Target de método no lo arreglan (con METHOD ni siquiera se podría poner en la clase).",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/annotation/RetentionPolicy.html"
+    ]
+  },
+  {
+    "id": "reflection-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Qué diferencia hay entre getDeclaredMethods() y getMethods()?",
+    "opciones": [
+      "La primera da los propios de la clase, privados incluidos; la segunda, los públicos con heredados.",
+      "La primera da solo los métodos estáticos; la segunda, solo los métodos de instancia.",
+      "La primera da los métodos anotados; la segunda, todos los métodos sin anotación alguna.",
+      "Son equivalentes; la primera es la versión antigua que se mantiene por compatibilidad."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "getDeclaredMethods devuelve los métodos declarados en esa clase con cualquier visibilidad, pero no los heredados; getMethods devuelve los públicos, incluidos los heredados de superclases e interfaces.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html"
+    ]
+  },
+  {
+    "id": "reflection-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Al llamar a un método con Method.invoke se lanza InvocationTargetException. ¿Dónde está el error real?",
+    "opciones": [
+      "En el mensaje de la propia InvocationTargetException.",
+      "En getCause(): es la excepción que lanzó el método invocado.",
+      "En el registro de la JVM, porque la reflexión no propaga errores.",
+      "En ningún sitio: significa que el método no existe en la clase."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "InvocationTargetException envuelve la excepción que lanzó el método llamado; hay que mirar getCause(). Si el método no existiera, la búsqueda habría fallado antes con NoSuchMethodException.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/InvocationTargetException.html"
+    ]
+  },
+  {
+    "id": "reflection-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Desde Java 17, una librería hace setAccessible(true) sobre un campo privado de una clase interna del JDK y falla. ¿Por qué?",
+    "opciones": [
+      "Porque los campos privados ya no se pueden leer por reflexión en ninguna clase.",
+      "Porque setAccessible se eliminó del JDK y hay que usar MethodHandle en su lugar.",
+      "Porque el JDK encapsula fuerte su interior salvo que el módulo se abra con --add-opens.",
+      "Porque la reflexión necesita ejecutar la JVM con permisos de administrador."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Con la encapsulación fuerte del JDK (JEP 403), el interior privado de sus módulos no es accesible por reflexión salvo que se abra explícitamente (--add-opens). En tus propias clases del classpath setAccessible sigue funcionando, y no requiere permisos del sistema.",
+    "fuentes": [
+      "https://openjdk.org/jeps/403"
+    ]
+  },
+  {
+    "id": "reflection-006",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Un framework necesita conocer por reflexión los nombres de los parámetros de un método (por ejemplo, `buscar(String id)`). ¿Qué hace falta?",
+    "opciones": [
+      "Nada: los nombres de los parámetros se guardan siempre en el .class.",
+      "Anotar el método con @Override para conservar su firma completa.",
+      "Declarar los parámetros como final para que el compilador los guarde.",
+      "Compilar con la opción -parameters del compilador de Java."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "Por defecto javac no guarda los nombres de los parámetros y la reflexión ve arg0, arg1…; con -parameters los guarda y Parameter.getName devuelve el nombre real. Spring lo necesita desde la versión 6.1 para enlazar parámetros por nombre.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/Parameter.html"
+    ]
+  },
+  {
+    "id": "reflection-007",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿En qué se diferencia un procesador de anotaciones de leer anotaciones por reflexión?",
+    "opciones": [
+      "El procesador actúa al compilar y puede generar código; la reflexión actúa al ejecutar.",
+      "El procesador solo funciona con anotaciones del JDK; la reflexión, con las propias.",
+      "El procesador lee el .class ya cargado; la reflexión lee el código fuente original.",
+      "No hay diferencia: un procesador de anotaciones es otro nombre de la reflexión."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Los procesadores de anotaciones se ejecutan dentro del compilador y pueden generar ficheros nuevos (así trabajan MapStruct o Micronaut), sin coste en ejecución. La reflexión lee las anotaciones RUNTIME mientras el programa corre. Ambos sirven para cualquier anotación.",
+    "fuentes": [
+      "https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html"
+    ]
+  },
+  {
+    "id": "reflection-008",
+    "tipo": "unica",
+    "nivel": 3,
+    "enunciado": "¿Por qué la reflexión es un problema para compilar una aplicación Java a imagen nativa con GraalVM?",
+    "opciones": [
+      "Porque GraalVM no admite clases con anotaciones de ningún tipo.",
+      "Porque la imagen nativa no tiene recolector de basura para esos objetos.",
+      "Porque se asume un mundo cerrado y hay que declarar de antemano la reflexión.",
+      "Porque la reflexión solo funciona en Windows y las imágenes son para Linux."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "La imagen nativa se construye con un análisis de mundo cerrado: el classpath es fijo y GraalVM debe saber al construir qué se usará por reflexión, recursos o proxies. Spring genera esas pistas (runtime hints) con su motor AOT.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/reference/packaging/native-image/introducing-graalvm-native-images.html"
+    ]
+  },
+  {
+    "id": "reflection-009",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Por qué un framework como Spring o JUnit necesita reflexión?",
+    "opciones": [
+      "Para llamar a clases y métodos tuyos que no conocía cuando se compiló.",
+      "Para que tu código se ejecute más deprisa que con llamadas normales.",
+      "Para cifrar los campos privados antes de guardarlos en la base de datos.",
+      "Para traducir el bytecode de tus clases a código máquina al instalarlo."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Un framework se compila mucho antes que tu aplicación: para crear tus objetos, inyectarles dependencias o ejecutar tus métodos de prueba tiene que descubrirlos en ejecución, y eso es reflexión. Es más lenta que una llamada directa, no cifra nada y no compila a código máquina.",
+    "fuentes": [
+      "https://docs.oracle.com/javase/tutorial/reflect/"
+    ]
+  }
+]

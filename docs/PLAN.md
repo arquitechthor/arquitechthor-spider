@@ -12,6 +12,13 @@ línea al "Registro de sesiones".
 
 ## Estado actual
 
+- **Classpath, reflexión y beans (2026-12-03, petición del usuario):** tres fichas para entender la frase «Spring Boot
+  arranca, escanea el classpath, lee anotaciones por reflexión y monta los beans en tiempo de ejecución». Temas nuevos
+  bajo Java `classpath` («Classpath y carga de clases») y `reflection` («Reflexión y anotaciones»), y ficha de
+  `spring-core` centrada en el contenedor IoC y los beans, con la frase recorrida paso a paso. 9 preguntas por tema
+  (27), «Caso real: Kopi Chess» en las tres (Failsafe y `BOOT-INF`, caché AOT con JAR desempaquetados,
+  `-parameters`, ADR-002, `UseCaseConfiguration`, `@Primary`, `SmartLifecycle`). Fuentes comprobadas el 03/12/2026.
+  Probadas en Chrome sin ventana y a 375 px. Pendiente de revisión del usuario.
 - **Diez fichas nuevas (2026-11-27, petición del usuario), sin probar en el navegador:** Quarkus (tema nuevo del
   área Backend), LangChain4j, Structured Outputs, Tool Calling, Evals, Rate Limits/Retries/Fallbacks, WireMock,
   Kubernetes, Apache Kafka y Git, elegidas por su uso diario en un backend Java con IA. 8 preguntas originales por
@@ -524,6 +531,14 @@ frase, alias y relacionados las fichas de `quarkus`, `langchain4j`, `structured-
 `wiremock`; `docker`, `helm`, `kustomize` ↔ `kubernetes`; `rabbitmq`, `outbox-pattern`, `idempotency` ↔ `kafka`;
 `code-reviews`, `github-actions` ↔ `git`. Siglas nuevas en el glosario: CDI, PR (enlace a `git`), IP, GPG, SSH.
 554 nodos.
+
+**2026-12-03: classpath, reflexión y beans** (petición del usuario): nodos nuevos `classpath` («Classpath & Class
+Loading», `nombreEs` «Classpath y carga de clases») y `reflection` («Reflection & Annotations», `nombreEs` «Reflexión y
+anotaciones»), temas bajo `java` delante de `jvm-memory`, `prioridad` 1. Publicada `spring-core` (sin nodo nuevo para
+los beans: son el núcleo de Spring Core; alias «Beans», «Contenedor IoC»…). Relacionados recíprocos nuevos:
+`classpath` ↔ `reflection`, `jvm-memory`, `maven`, `spring-boot`, `spring-core`; `reflection` ↔ `spring-core`,
+`modern-java`, `dependency-injection`; `spring-core` ↔ `spring-boot`, `spring-context`. Siglas nuevas: IDE, CSV, BOM,
+ZIP. 556 nodos.
 
 ### 4.3 Preguntas: `data/preguntas/<id>.json`
 
@@ -1148,6 +1163,7 @@ aunque casi todo esté en "Próximamente", porque la autoevaluación ya funciona
 
 | Fecha | Qué se hizo |
 |---|---|
+| 2026-12-03 | **Fichas de classpath, reflexión y Spring Core** (petición del usuario, para entender cómo arranca Spring Boot): `temas/classpath.html`, `temas/reflection.html` y `temas/spring-core.html`, 27 preguntas (la opción más larga es la correcta en 4, 4 y 2 de 9), contrastadas con el manual de `java` y la API de `ClassLoader` del JDK 25, los tutoriales de Oracle, JEP 403 y la documentación de Spring Framework 7 y Spring Boot 4. Chrome sin ventana: cabecera, cuestionario y 375 px sin scroll horizontal. |
 | 2026-11-30 | **Deep Learning con resumen en audio** (petición del usuario): recurso de Kopi `4871666d-…` (comprobado: `AUDIO`, «Deep Learning»), `"audio": true` en `nodos.json`, bloque antes de «Qué es» y `audio-kopi.js` en `temas/deep-learning.html`. |
 | 2026-11-30 | Pie del resumen en audio (petición del usuario): queda solo «(conversación generada con NotebookLM)» en las cuatro fichas con audio. |
 | 2026-11-30 | **Imagen de sesgo y varianza en la ficha de ML** (petición del usuario): `assets/imagenes/machine-learning-sesgo-varianza.webp` (generada con IA, 1200×800; sustituida el mismo día por una versión corregida) al final de la sección «Sesgo y varianza» de `temas/machine-learning.html`, y nota de imágenes generadas con IA tras «Fuentes». |

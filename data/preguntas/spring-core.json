@@ -1,0 +1,173 @@
+[
+  {
+    "id": "spring-core-001",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué es un bean en Spring?",
+    "opciones": [
+      "Una clase que hereda de una clase base del propio framework Spring.",
+      "Un objeto cuyo ciclo de vida crea, configura y gestiona el contenedor.",
+      "Un fichero de configuración XML que describe la base de datos usada.",
+      "Cualquier objeto Java que tenga métodos get y set para sus campos."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Un bean es un objeto que instancia, ensambla y gestiona el contenedor IoC de Spring. No necesita heredar de nada, no es un fichero y no basta con tener getters y setters (eso es la convención JavaBean, otra cosa).",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html"
+    ]
+  },
+  {
+    "id": "spring-core-002",
+    "tipo": "unica",
+    "nivel": 1,
+    "enunciado": "¿Qué ámbito tiene un bean si no se indica ninguno?",
+    "opciones": [
+      "prototype: una instancia nueva cada vez que se pide.",
+      "request: una instancia por cada petición HTTP.",
+      "singleton: una instancia compartida por contenedor.",
+      "session: una instancia por cada sesión de usuario."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "El ámbito por defecto es singleton: una sola instancia por contenedor, compartida por quien la inyecte. Por eso un bean singleton no debe guardar estado que cambie por petición.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html"
+    ]
+  },
+  {
+    "id": "spring-core-003",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Por qué recomienda el equipo de Spring la inyección por constructor?",
+    "opciones": [
+      "Porque es la única forma de inyectar beans que tengan ámbito singleton.",
+      "Porque evita que Spring tenga que usar reflexión para crear el objeto.",
+      "Porque permite cambiar las dependencias después de arrancar el contexto.",
+      "Porque las dependencias quedan final y el objeto nunca existe a medias."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "Con el constructor, las dependencias obligatorias quedan inmutables (final), el objeto se crea completo y se puede instanciar con new en una prueba. Spring sigue usando reflexión para llamar al constructor; cambiar dependencias tras arrancar es justo lo que evita.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html"
+    ]
+  },
+  {
+    "id": "spring-core-004",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Dos beans implementan la interfaz Notificador y un servicio pide un Notificador en su constructor. Spring falla al arrancar. ¿Qué lo soluciona?",
+    "opciones": [
+      "Marcar uno de los dos beans con @Primary o indicar cuál con @Qualifier.",
+      "Cambiar el ámbito de los dos beans a prototype para que no choquen.",
+      "Declarar el constructor del servicio como private para forzar la elección.",
+      "Quitar @Autowired: sin él, Spring elige al azar entre los candidatos."
+    ],
+    "correctas": [
+      0
+    ],
+    "explicacion": "Con varios candidatos del mismo tipo, Spring lanza NoUniqueBeanDefinitionException. @Primary marca el preferido por defecto y @Qualifier elige uno en el punto de inyección. El ámbito o la visibilidad no cambian la ambigüedad, y Spring nunca elige al azar.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired-primary.html"
+    ]
+  },
+  {
+    "id": "spring-core-005",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿Cuándo conviene declarar un bean con un método @Bean en lugar de anotar la clase con @Component?",
+    "opciones": [
+      "Cuando la clase tiene más de un método público además del constructor.",
+      "Cuando el bean debe tener ámbito singleton y no ámbito prototype.",
+      "Cuando la clase no es tuya o no quieres que dependa de Spring.",
+      "Cuando la clase está en el mismo paquete que la clase principal."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Un método @Bean crea el objeto con código propio, así que sirve para clases de librerías (que no puedes anotar) o para mantener una capa sin dependencias de Spring. El número de métodos, el ámbito o el paquete no obligan a elegir una forma u otra.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html"
+    ]
+  },
+  {
+    "id": "spring-core-006",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "Un método anotado con @Transactional se llama desde otro método de la misma clase (`this.guardar()`) y no abre transacción. ¿Por qué?",
+    "opciones": [
+      "Porque @Transactional solo funciona en métodos que son estáticos.",
+      "Porque la llamada interna no pasa por el proxy que añade la transacción.",
+      "Porque Spring solo abre transacciones en beans con ámbito prototype.",
+      "Porque falta repetir la anotación también en la clase que lo contiene."
+    ],
+    "correctas": [
+      1
+    ],
+    "explicacion": "Spring aplica @Transactional envolviendo el bean en un proxy; solo las llamadas que entran a través del proxy reciben la transacción. Una llamada con this va directa al objeto real. Los métodos estáticos no se pueden interceptar, y ni el ámbito ni repetir la anotación cambian eso.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html"
+    ]
+  },
+  {
+    "id": "spring-core-007",
+    "tipo": "unica",
+    "nivel": 2,
+    "enunciado": "¿En qué orden ocurren estos pasos del ciclo de vida de un bean singleton?",
+    "opciones": [
+      "Inyección de dependencias, creación de la instancia, @PostConstruct, uso, @PreDestroy.",
+      "Creación de la instancia, @PostConstruct, inyección de dependencias, uso, @PreDestroy.",
+      "Creación de la instancia, inyección de dependencias, @PostConstruct, uso, @PreDestroy.",
+      "@PostConstruct, creación de la instancia, inyección de dependencias, uso, @PreDestroy."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Spring crea la instancia (llamando al constructor), inyecta lo que falte por setter o campo, ejecuta las retrollamadas de inicialización como @PostConstruct (con los BeanPostProcessor antes y después), el bean se usa y, al cerrar el contexto, se ejecuta @PreDestroy.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html"
+    ]
+  },
+  {
+    "id": "spring-core-008",
+    "tipo": "unica",
+    "nivel": 3,
+    "enunciado": "Una clase de configuración lleva @Configuration(proxyBeanMethods = false). ¿Qué cambia?",
+    "opciones": [
+      "Sus beans pasan a crearse de nuevo cada vez que alguien los inyecta.",
+      "Sus métodos @Bean se ignoran y hay que anotar las clases con @Component.",
+      "Las llamadas entre sus métodos @Bean ya no devuelven el mismo singleton.",
+      "Los beans que declara dejan de poder envolverse en proxies transaccionales."
+    ],
+    "correctas": [
+      2
+    ],
+    "explicacion": "Con proxyBeanMethods = false, Spring no crea una subclase de la configuración que intercepte las llamadas entre métodos @Bean, así que llamar a uno desde otro crearía un objeto nuevo. Los beans siguen siendo singleton para quien los inyecta, los métodos @Bean funcionan y los proxies como @Transactional no se ven afectados.",
+    "fuentes": [
+      "https://docs.spring.io/spring-framework/reference/core/beans/java/configuration-annotation.html"
+    ]
+  },
+  {
+    "id": "spring-core-009",
+    "tipo": "unica",
+    "nivel": 3,
+    "enunciado": "Al arrancar, Spring Boot «escanea el classpath, lee anotaciones por reflexión y monta los beans». ¿Qué describe mejor ese proceso?",
+    "opciones": [
+      "El compilador genera todos los new de la aplicación y Spring solo los ejecuta.",
+      "Spring crea un objeto por cada clase del classpath y luego borra los que sobran.",
+      "Spring lee application.yml, que enumera una a una todas las clases a instanciar.",
+      "Spring busca clases anotadas, reúne sus recetas y crea los beans al ejecutar."
+    ],
+    "correctas": [
+      3
+    ],
+    "explicacion": "SpringApplication.run crea el contexto, busca componentes y autoconfiguraciones en el classpath, construye una definición por bean a partir de sus anotaciones y después crea las instancias en ejecución, en orden de dependencias. No instancia todo el classpath ni depende de una lista en application.yml; adelantar el trabajo al compilar es lo que hace el motor AOT, no el arranque normal.",
+    "fuentes": [
+      "https://docs.spring.io/spring-boot/reference/using/spring-beans-and-dependency-injection.html"
+    ]
+  }
+]
